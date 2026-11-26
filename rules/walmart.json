@@ -1,0 +1,56 @@
+{
+  "platform": "walmart",
+  "label": "Walmart",
+  "version": "2026.11",
+  "updatedAt": "2026-11-26",
+  "notes": "Walmart marketplace Silo image rules: 2.5% white margin and 5 MB cap.",
+  "rules": [
+    {
+      "id": "px_pure_white",
+      "layer": "L1_PIXEL",
+      "title": "Pure white Silo background",
+      "description": "Silo images need a pure white background.",
+      "severity": "error",
+      "slots": ["main"],
+      "check": "pure_white_bg",
+      "params": { "maxNonWhiteRatio": 0.005 },
+      "overlay": "white_heatmap",
+      "policy": "Walmart Silo image standard: pure white background."
+    },
+    {
+      "id": "px_edge_touch",
+      "layer": "L1_PIXEL",
+      "title": "2.5% safe margin",
+      "description": "No product or shadow pixels may enter the outer 2.5% band.",
+      "severity": "error",
+      "slots": ["main"],
+      "check": "edge_touch",
+      "params": { "bandRatio": 0.025 },
+      "overlay": "safe_margin",
+      "policy": "Walmart requires a 2.5% white margin on all sides of Silo images."
+    },
+    {
+      "id": "px_cutout_halo",
+      "layer": "L1_PIXEL",
+      "title": "Clean cutout edge",
+      "description": "Grey halos around the subject indicate a poor background removal.",
+      "severity": "warning",
+      "slots": ["main"],
+      "check": "cutout_halo",
+      "params": { "ringPx": 4, "maxRatio": 0.08, "minChannel": 200, "maxChannel": 253, "maxSaturation": 14 },
+      "overlay": "region_box",
+      "policy": "Walmart image quality guidance: clean, hard cutout edges."
+    },
+    {
+      "id": "fmt_filesize",
+      "layer": "L1_PIXEL",
+      "title": "File under 5 MB",
+      "description": "Files above 5 MB are rejected by the listing API.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "file_size",
+      "params": { "maxBytes": 5242880 },
+      "policy": "Walmart image upload limit: 5 MB."
+    }
+  ]
+}

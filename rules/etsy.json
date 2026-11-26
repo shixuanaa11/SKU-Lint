@@ -1,0 +1,42 @@
+{
+  "platform": "etsy",
+  "label": "Etsy",
+  "version": "2026.11",
+  "updatedAt": "2026-11-26",
+  "notes": "Etsy listing image rules: 635px minimum, no transparent PNG or animated GIF, 1 MB recommended ceiling.",
+  "rules": [
+    {
+      "id": "fmt_resolution",
+      "layer": "L1_PIXEL",
+      "title": "635px minimum, 2000px recommended",
+      "description": "Small images lose ranking weight on Etsy search.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "resolution",
+      "params": { "errorBelow": 635, "warningBelow": 2000 },
+      "policy": "Etsy: photos must be at least 635px wide; 2000px recommended for zoom."
+    },
+    {
+      "id": "fmt_file_format",
+      "layer": "L1_PIXEL",
+      "title": "No transparent PNG or GIF",
+      "description": "Etsy rejects transparent PNGs and animated GIFs as listing photos.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "file_format",
+      "params": { "disallowTransparency": true, "disallowAnimated": true },
+      "policy": "Etsy listing photo formats: JPG, PNG, GIF; transparency and animation are not allowed."
+    },
+    {
+      "id": "fmt_filesize",
+      "layer": "L1_PIXEL",
+      "title": "Keep the file under 1 MB",
+      "description": "Large files slow down the listing page and are downsampled.",
+      "severity": "warning",
+      "slots": ["main", "secondary"],
+      "check": "file_size",
+      "params": { "maxBytes": 1048576 },
+      "policy": "Etsy recommends image files at or below 1 MB."
+    }
+  ]
+}

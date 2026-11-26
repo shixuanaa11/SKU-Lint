@@ -1,0 +1,94 @@
+import type {
+  ImageAuditReport,
+  LintImageInput,
+  LintImageResult,
+  PlatformId,
+} from "../types";
+import { analyzePixels } from "../l1-pixel/analyze";
+import {
+  computeOverallStatus,
+  computeScore,
+  evaluateRules,
+} from "./evaluate";
+import { RULE_SETS } from "../rules";
+
+/**
+ * Runs the full local pipeline for one image: L1 pixel analysis, rule
+ * evaluation and report assembly. Metadata has already been parsed because the
+ * browser needs the raw bytes before decoding.
+ */
+export function lintImage(input: LintImageInput): LintImageResult {
+  const startedAt =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+
+  const { metrics, heatmap } = analyzePixels(input.pixels);
+  const width = input.imageWidth || input.pixels.width;
+  const height = input.imageHeight || input.pixels.height;
+
+  const { issues, evaluatedRules } = evaluateRules(
+    {
+      metrics,
+      width,
+      height,
+      fileSizeBytes: input.fileSizeBytes,
+      format: input.format,
+      colorSpace: input.metadata.colorSpace,
+      hasAlpha: input.metadata.hasAlpha,
+      frameCount: input.metadata.frameCount,
+      batchCount: input.batchCount,
+      slot: input.slot,
+    },
+    input.platforms,
+    input.slot,
+  );
+
+  const ruleVersions: Partial<Record<PlatformId, string>> = {};
+  for (const platform of input.platforms) {
+    ruleVersions[platform] = RULE_SETS[platform]?.version ?? "unknown";
+  }
+
+  const finishedAt =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+
+  const report: ImageAuditReport = {
+    fileName: input.fileName,
+    sha256: input.sha256,
+    dimensions: {
+      width,
+      height,
+      fileSizeBytes: input.fileSizeBytes,
+      format: input.format,
+      colorSpace: input.metadata.colorSpace,
+    },
+    score: computeScore(issues),
+    overallStatus: computeOverallStatus(issues),
+    issues,
+    metadata: {
+      hasAmazonSyntheticXmp: input.metadata.amazonSyntheticPerformer,
+      iptcDigitalSourceType: input.metadata.iptcDigitalSourceType,
+      xmpPresent: input.metadata.xmpPresent,
+      hasIccProfile: input.metadata.hasIccProfile,
+      hasAlpha: input.metadata.hasAlpha,
+      frameCount: input.metadata.frameCount,
+    },
+    metrics: {
+      nonPureWhiteBgRatio: metrics.nonPureWhiteBgRatio,
+      subjectFillRatio: metrics.subjectFillRatio,
+      haloPixelRatio: metrics.haloPixelRatio,
+      hasPersonOrHand: false,
+      edgeTouchPixels: metrics.edgeTouchPixels,
+      edgeBandRatio: metrics.edgeBandRatio,
+      megapixels: (width * height) / 1_000_000,
+      shortestSide: Math.min(width, height),
+      subjectBoundingBox: metrics.subjectBoundingBox?.box,
+    },
+    timestamp: new Date().toISOString(),
+    platformsEvaluated: [...new Set(input.platforms)],
+    ruleVersions,
+    evaluatedRules,
+    passedRules: Math.max(0, evaluatedRules - issues.length),
+    durationMs: Math.round((finishedAt - startedAt) * 100) / 100,
+  };
+
+  return { report, metrics, heatmap };
+}

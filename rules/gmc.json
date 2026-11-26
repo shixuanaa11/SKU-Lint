@@ -1,0 +1,43 @@
+{
+  "platform": "gmc",
+  "label": "Google Merchant",
+  "version": "2026.11",
+  "updatedAt": "2026-11-26",
+  "notes": "Google Merchant Center image rules, including the 2027-01-31 minimum resolution change.",
+  "rules": [
+    {
+      "id": "px_fill_ratio",
+      "layer": "L1_PIXEL",
+      "title": "Subject fills 75% of the frame",
+      "description": "Google Merchant requires the product to dominate the image.",
+      "severity": "error",
+      "slots": ["main"],
+      "check": "subject_fill",
+      "params": { "minLongestSideRatio": 0.75 },
+      "overlay": "bbox_fill",
+      "policy": "Google Merchant image requirements: product fills at least 75% of the frame."
+    },
+    {
+      "id": "fmt_resolution",
+      "layer": "L1_PIXEL",
+      "title": "500x500 minimum (2027 rule)",
+      "description": "From 2027-01-31 Google rejects images under 500x500.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "resolution",
+      "params": { "errorBelow": 500, "warningBelow": 800, "deadline": "2027-01-31" },
+      "policy": "Google Merchant Center 2027 image policy: minimum 500x500, enforced 2027-01-31."
+    },
+    {
+      "id": "fmt_filesize",
+      "layer": "L1_PIXEL",
+      "title": "File under 16 MB and 64 MP",
+      "description": "Oversized files are rejected by the feed.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "file_size",
+      "params": { "maxBytes": 16777216, "maxMegapixels": 64 },
+      "policy": "Google Merchant Center: max 16 MB, max 64 megapixels."
+    }
+  ]
+}

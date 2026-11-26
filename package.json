@@ -1,0 +1,20 @@
+{
+  "name": "skulint",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source pre-flight compliance linter for ecommerce product images.",
+  "packageManager": "pnpm@8.4.0",
+  "scripts": {
+    "dev": "pnpm --filter @skulint/web dev",
+    "build": "pnpm -r run build",
+    "start": "pnpm --filter @skulint/web start",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm --filter @skulint/core test",
+    "samples": "python scripts/generate_samples.py",
+    "visual": "node scripts/visual-check.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1",
+    "turbo": "2.11.13"
+  }
+}

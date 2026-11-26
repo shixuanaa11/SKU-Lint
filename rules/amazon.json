@@ -1,0 +1,79 @@
+{
+  "platform": "amazon",
+  "label": "Amazon",
+  "version": "2026.11",
+  "updatedAt": "2026-11-26",
+  "notes": "Main image rules for the Amazon US marketplace, plus resolution and colour-space checks for secondary images. Semantic text checks require L3.",
+  "rules": [
+    {
+      "id": "px_pure_white",
+      "layer": "L1_PIXEL",
+      "title": "Pure white background",
+      "description": "The connected background region must be RGB(255,255,255).",
+      "severity": "error",
+      "slots": ["main"],
+      "check": "pure_white_bg",
+      "params": { "maxNonWhiteRatio": 0.005 },
+      "overlay": "white_heatmap",
+      "policy": "Amazon product image requirements: main image background must be pure white."
+    },
+    {
+      "id": "px_fill_ratio",
+      "layer": "L1_PIXEL",
+      "title": "Subject fills the frame",
+      "description": "The longest side of the subject bounding box should reach 85% of the image.",
+      "severity": "warning",
+      "slots": ["main"],
+      "check": "subject_fill",
+      "params": { "minLongestSideRatio": 0.85 },
+      "overlay": "bbox_fill",
+      "policy": "Amazon recommends the product fill at least 85% of the image frame."
+    },
+    {
+      "id": "px_edge_touch",
+      "layer": "L1_PIXEL",
+      "title": "No pixels on the 1px frame",
+      "description": "Shadows or product pixels touching the outer 1px frame cause cropping and rejection.",
+      "severity": "error",
+      "slots": ["main"],
+      "check": "edge_touch",
+      "params": { "bandPx": 1 },
+      "overlay": "safe_margin",
+      "policy": "Amazon requires a pure white 1px border around the main image."
+    },
+    {
+      "id": "px_cutout_halo",
+      "layer": "L1_PIXEL",
+      "title": "Clean cutout edge",
+      "description": "Grey halo pixels around the subject suggest a low quality background removal.",
+      "severity": "warning",
+      "slots": ["main"],
+      "check": "cutout_halo",
+      "params": { "ringPx": 4, "maxRatio": 0.08, "minChannel": 200, "maxChannel": 253, "maxSaturation": 14 },
+      "overlay": "region_box",
+      "policy": "Amazon image quality guidance: avoid visible halos or grey fringes on cutouts."
+    },
+    {
+      "id": "fmt_resolution",
+      "layer": "L1_PIXEL",
+      "title": "Resolution floor",
+      "description": "Images under 500px cannot be zoomed; Amazon recommends 1600px on the longest side.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "resolution",
+      "params": { "errorBelow": 500, "warningBelow": 1000, "infoBelow": 1600 },
+      "policy": "Amazon: images should be at least 1000px, 1600px recommended; below 500px is not zoomable."
+    },
+    {
+      "id": "fmt_colorspace",
+      "layer": "L1_PIXEL",
+      "title": "sRGB colour space",
+      "description": "CMYK or non-sRGB embedded profiles shift colours after upload.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "color_space",
+      "params": { "disallow": ["CMYK"] },
+      "policy": "Amazon accepts sRGB JPEG, PNG, TIFF and non-animated GIF."
+    }
+  ]
+}

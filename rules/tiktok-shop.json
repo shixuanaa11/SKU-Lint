@@ -1,0 +1,65 @@
+{
+  "platform": "tiktok_shop",
+  "label": "TikTok Shop",
+  "version": "2026.11",
+  "updatedAt": "2026-11-26",
+  "notes": "TikTok Shop US/UK product image rules. Covers pixel, resolution, size and set completeness; text detection requires L3.",
+  "rules": [
+    {
+      "id": "px_pure_white",
+      "layer": "L1_PIXEL",
+      "title": "Pure white background",
+      "description": "Main image background must be RGB(255,255,255).",
+      "severity": "error",
+      "slots": ["main"],
+      "check": "pure_white_bg",
+      "params": { "maxNonWhiteRatio": 0.005 },
+      "overlay": "white_heatmap",
+      "policy": "TikTok Shop main image: product on a pure white background."
+    },
+    {
+      "id": "fmt_resolution",
+      "layer": "L1_PIXEL",
+      "title": "Resolution floor",
+      "description": "US listings need at least 600px and UK listings at least 800px.",
+      "severity": "error",
+      "slots": ["main"],
+      "check": "resolution",
+      "params": { "errorBelow": 600, "warningBelow": 800 },
+      "policy": "TikTok Shop: minimum 600x600 (US) / 800x800 (UK)."
+    },
+    {
+      "id": "fmt_aspect_ratio",
+      "layer": "L1_PIXEL",
+      "title": "Square main image",
+      "description": "TikTok main images should use a 1:1 aspect ratio.",
+      "severity": "warning",
+      "slots": ["main"],
+      "check": "aspect_ratio",
+      "params": { "targetRatio": 1, "tolerance": 0.02 },
+      "policy": "TikTok Shop: 1:1 main image recommended."
+    },
+    {
+      "id": "fmt_filesize",
+      "layer": "L1_PIXEL",
+      "title": "File under 5 MB",
+      "description": "Files above 5 MB fail upload.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "file_size",
+      "params": { "maxBytes": 5242880 },
+      "policy": "TikTok Shop image upload limit: 5 MB per file."
+    },
+    {
+      "id": "set_completeness",
+      "layer": "L1_PIXEL",
+      "title": "Five images per SKU",
+      "description": "A SKU with fewer than five images is locked out of the Fair traffic tier.",
+      "severity": "error",
+      "slots": ["main"],
+      "check": "set_completeness",
+      "params": { "minImages": 5 },
+      "policy": "TikTok Shop listing quality: at least 5 images per product."
+    }
+  ]
+}
