@@ -227,6 +227,78 @@ async function workbenchFlow() {
   await context.close();
 }
 
+async function languageFlow() {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 960 },
+    deviceScaleFactor: 1,
+  });
+  const page = await context.newPage();
+  const consoleErrors = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => consoleErrors.push(`pageerror: ${error.message}`));
+
+  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  const defaultEnglish = await page
+    .waitForSelector("text=Ship images the", { timeout: 20_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!defaultEnglish) errors.push("i18n: default locale is not English");
+
+  await page.getByRole("button", { name: "中文" }).click();
+  const switched = await page
+    .waitForSelector("text=让每张商品图", { timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!switched) errors.push("i18n: switching to Chinese did not update the page");
+  const lang = await page.evaluate(() => document.documentElement.lang);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(OUT, "home-1440-zh.png") });
+
+  await page.goto(`${BASE}/lint?sample=off-white`, {
+    waitUntil: "domcontentloaded",
+    timeout: 60_000,
+  });
+  const persisted = await page
+    .waitForSelector("text=高风险", { timeout: 45_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!persisted) errors.push("i18n: Chinese locale did not persist to the workbench");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(OUT, "workbench-1440-zh.png") });
+
+  await page.goto(`${BASE}/rules`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  await page.waitForSelector("text=结论背后的规则", { timeout: 20_000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(OUT, "rules-1440-zh.png") });
+
+  await page.getByRole("button", { name: "English" }).click();
+  const back = await page
+    .waitForSelector("text=The rules behind the verdict.", { timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!back) errors.push("i18n: switching back to English failed");
+
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+
+  results.push({
+    name: "language-flow",
+    defaultEnglish,
+    switched,
+    lang,
+    persisted,
+    back,
+    overflowX: metrics.scrollWidth > metrics.innerWidth + 1,
+    consoleErrors,
+  });
+  errors.push(...consoleErrors.map((message) => `language: ${message}`));
+  await context.close();
+}
+
 try {
   await capture("home-1440", "/");
   await capture("home-1440-full", "/", { fullPage: true });
@@ -239,6 +311,7 @@ try {
   });
   await capture("home-mobile", "/", { width: 390, height: 844, fullPage: true });
   await workbenchFlow();
+  await languageFlow();
 } finally {
   await browser.close();
 }

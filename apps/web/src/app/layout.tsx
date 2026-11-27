@@ -1,25 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { SiteHeader } from "@/components/site-header";
+import { SiteChrome } from "@/components/brand/site-chrome";
+import { I18nProvider } from "@/lib/i18n/provider";
 
-const inter = localFont({
-  src: "../fonts/inter-latin-wght-normal.woff2",
-  variable: "--font-inter",
-  display: "swap",
-  weight: "100 900",
-});
-
-const jetbrains = localFont({
-  src: "../fonts/jetbrains-mono-latin-wght-normal.woff2",
-  variable: "--font-jetbrains",
-  display: "swap",
-  weight: "100 800",
-});
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: {
-    default: "SKULint: pre-flight compliance for product images",
+    default: "SKULint — Pre-Flight QA for Product Images",
     template: "%s · SKULint",
   },
   description:
@@ -36,32 +26,34 @@ export const metadata: Metadata = {
   openGraph: {
     title: "SKULint: pre-flight compliance for product images",
     description:
-      "Catch white background, margin and disclosure failures before the marketplace machine review does.",
+      "Catch white background, margin and disclosure failures before marketplace machine review does.",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08090A",
-  colorScheme: "dark",
+  themeColor: "#ffffff",
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrains.variable}`}>
-      <body className="min-h-[100dvh] bg-canvas text-ink antialiased">
+    <html lang="en" className={`${geist.variable} ${mono.variable}`}>
+      <body className="ambient-hero-wash min-h-[100dvh] bg-background text-foreground antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-raised focus:px-3 focus:py-2 focus:text-sm focus:text-ink focus:outline focus:outline-2 focus:outline-accent"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-secondary focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:outline focus:outline-2 focus:outline-ring"
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main" className="min-h-[calc(100dvh-56px)]">
-          {children}
-        </main>
+        <I18nProvider>
+          <SiteChrome />
+          <main id="main" className="relative z-10 min-h-[calc(100dvh-60px)]">
+            {children}
+          </main>
+        </I18nProvider>
       </body>
     </html>
   );

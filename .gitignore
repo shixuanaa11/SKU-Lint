@@ -13,3 +13,4 @@ dist/
 .browser-profile*/
 shots/*.zip
 install.log
+docs/

@@ -1,161 +1,156 @@
+<div align="center">
+
 # SKULint
 
-Open source pre-flight compliance for ecommerce product images. It checks a
-photo against the 2026 Amazon, TikTok Shop, Walmart, Google Merchant and Etsy
-image rule sets before upload, then can write the AI disclosure metadata into
-the file and issue a SHA-256 receipt.
+**Pre-flight compliance checker for e-commerce product images — 100% local, open-source, and free.**
 
-Everything in this build runs locally. There is no upload endpoint, account or
-server-side image storage.
+Catch off-white backgrounds, framing errors, cutout halos, and missing AI disclosure tags before Amazon, TikTok Shop, Walmart, Google Merchant, or Etsy rejects your listing.
 
-- Product + architecture spec: `docs/SPEC.md` (source PRD)
-- Design contract: `design.md`
-- Rule files: `rules/*.json`
+[![License: MIT](https://img.shields.io/badge/License-MIT-111111?style=flat-square)](./LICENSE)
+[![100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-16a34a?style=flat-square)](#privacy-first-by-design)
+[![Languages](https://img.shields.io/badge/i18n-EN%20%7C%20%E4%B8%AD%E6%96%87-3f3f46?style=flat-square)](#key-features)
 
-![SKULint workbench](shots/workbench-1440.png)
+**English** · [简体中文](./README-CH.md)
 
-## What ships in v0.1
+[Features](#key-features) · [Supported Marketplaces](#supported-marketplaces) · [Development Progress](#development-progress) · [Quick Start](#quick-start) · [Contributing](#contributing)
 
-| Area | Status |
-| --- | --- |
-| L1 pixel engine: pure white BFS, subject fill, 1px / 2.5% edge bands, cutout halo, resolution, file size, ICC colour space, aspect ratio, SKU set completeness | Done |
-| L2 metadata: ICC, XMP `dc:subject`, IPTC `DigitalSourceType` parsing | Done |
-| Local XMP / IPTC injection into JPEG + PNG with compliance receipt | Done |
-| Five platform rule sets as community-editable JSON | Done |
-| Workbench: drag and drop, batch strip, pure-white heatmap, fill box, safe margin, 4x lens, 1:1 crop preview | Done |
-| Report: score, issues with measured vs required values, policy notes, JSON export | Done |
-| L1.5 MediaPipe face, hand, embedder and crop-safety models | Not yet |
-| L3 BYOK vision audit and text / badge detection | Not yet |
-| AI Drift Diff (CIEDE2000, packaging text diff) | Core colour math is ready, UI is not |
-| CLI and MCP server packages | Not yet |
-| Hosted waitlist / Supabase sync | Not yet. Early-access forms store locally |
-| Shopify catalog sweep | Commercial roadmap |
+<br />
 
-The UI labels unbuilt layers as "In development" on purpose. It does not claim
-checks it cannot run.
+![SKULint Workbench — Light Mode](./shots/workbench-light.png)
 
-## Stack
+</div>
 
-- Next.js 16 App Router, React 19, Tailwind CSS v4
-- pnpm workspace + Turborepo, hoisted linker for Turbopack compatibility
-- `@skulint/core`: dependency-free TypeScript engine shared by the browser
-  worker, tests and, later, the CLI
-- Radix Dialog, Phosphor icons, self-hosted Inter and JetBrains Mono
-- Vitest for engine tests, Playwright Core (local Edge) for visual QA
+---
 
-## Quickstart
+## Why SKULint?
 
-Requirements: Node.js 22+, pnpm 8+.
+Every e-commerce team has been there: you finish a photoshoot, upload your main images, and hours later a listing gets suppressed by automated review — because a corner pixel is `RGB(254, 254, 254)` instead of `255`, the subject fills `73%` of the frame instead of `85%`, or a cutout leaves a faint gray halo.
+
+Most tools ask you to **create an account, pay a monthly subscription, and upload unreleased product photos to third-party servers**.
+
+**SKULint takes the opposite approach:**
+- **Open & free** — MIT licensed, no sign-up, no watermarks, no usage limits.
+- **Zero uploads** — every check runs locally inside your browser. Your unreleased SKU photos never leave your device.
+- **Visual & actionable** — instead of a vague pass/fail score, SKULint highlights the exact failing pixels on your image and tells you the exact threshold required by each marketplace.
+
+---
+
+## Key Features
+
+### Visual Pixel Diagnostics
+- **Pure-White Heatmap** — Instantly exposes every off-white background pixel (`RGB ≠ 255, 255, 255`) in crimson so you see what marketplace scanners see.
+- **Subject Fill & Margin Guides** — Measures how much of the frame your product occupies and checks strict outer-edge safe margins (1px for Amazon, 2.5% for Walmart).
+- **Cutout Halo Detection** — Flags gray fringing and rough background-removal edges before shoppers zoom in.
+- **Live Pixel Inspector** — Hover anywhere on the canvas to read exact original `RGB` values without overlay interference.
+
+### Multi-Marketplace & Batch Inspection
+- Check a single image or drop an entire SKU photo set at once against **Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy** simultaneously.
+- Switch between **Main** and **Secondary** image slots to apply the exact rules that matter for each placement.
+- Export clean **JSON audit reports** to share with photographers, retouchers, or catalog teams.
+
+### Lossless AI Disclosure Metadata & Receipts
+- Need to comply with marketplace AI-generated media policies? SKULint writes **Amazon synthetic-performer XMP** and **IPTC `DigitalSourceType`** metadata directly into JPEG and PNG files **without re-encoding a single pixel**.
+- Generates a verifiable **SHA-256 receipt** tied to the exact exported file bytes.
+
+### Built for Everyday Studio Work
+- **Light & Darkroom Modes** — Pure neutral surfaces designed for accurate visual inspection, day or night.
+- **Bilingual UI (EN / 中文)** — Defaults to English with instant one-click switching to Chinese, including localized rule explanations and diagnostics.
+- **Transparent Rulebook (`/rules`)** — Browse every threshold, severity, and official marketplace policy link in one place.
+
+---
+
+## Screenshots
+
+| Darkroom Mode | Rulebook & Official Policy Links |
+| :---: | :---: |
+| ![SKULint Workbench — Dark Mode](./shots/workbench-dark.png) | ![SKULint Rulebook](./shots/rules-1440.png) |
+
+---
+
+## Supported Marketplaces
+
+All thresholds live in versioned JSON files under [`rules/`](./rules) and link directly to each platform's official policy documentation:
+
+| Marketplace | Key Checks Included | Official Policy |
+| --- | --- | --- |
+| **Amazon** | Pure white background, 85% subject fill, 1px border, cutout halo, resolution, sRGB | [Amazon Seller Central (G1881)](https://sellercentral.amazon.com/help/hub/reference/external/G1881?locale=en-US) |
+| **TikTok Shop** | Pure white main image, 600px/800px floor, 1:1 ratio, 5 MB cap, 5-image SKU set | [TikTok Shop Academy](https://seller-us.tiktok.com/university/essay?knowledge_id=481891871868714&lang=en) |
+| **Walmart** | Pure white Silo background, 2.5% safe margin, cutout halo, 5 MB cap | [Walmart Marketplace Learn](https://marketplacelearn.walmart.com/ca/guides/product-content-page-image-guidelines-requirements) |
+| **Google Merchant (GMC)** | 75% subject fill, 500×500 minimum (2027 rule), 16 MB / 64 MP cap | [Google Merchant Center](https://support.google.com/merchants/answer/6324350?hl=en) |
+| **Etsy** | 635px minimum / 2000px recommended, no transparent PNG or animated GIF, 1 MB target | [Etsy Legal Policy](https://www.etsy.com/legal/policy/listing-image-requirements/253962679005) |
+
+---
+
+## Privacy-First by Design
+
+- **No backend upload API** — image decoding, pixel scanning, and metadata patching happen strictly on your machine.
+- **No tracking or accounts** — open the app, drop a photo, and get results in milliseconds.
+- **Auditable open source** — inspect every line of the checking engine and every rule threshold yourself.
+
+---
+
+## Development Progress
+
+SKULint is under active open-source development. Here is what works today and what is coming next:
+
+| Module | What It Does | Status |
+| --- | --- | --- |
+| **Pixel Compliance Engine (L1)** | Pure-white flood fill, subject fill ratio, 1px / 2.5% safe margins, cutout halo, resolution, aspect ratio, file size, ICC color space, SKU set completeness | ✅ Shipped |
+| **Visual Workbench** | Drag-and-drop & batch strip, crimson pure-white heatmap, fill overlay, live RGB hover readout, Light & Darkroom modes, JSON audit export | ✅ Shipped |
+| **AI Disclosure Metadata (L2)** | Parse & losslessly inject Amazon XMP `synthetic-performer` and IPTC `DigitalSourceType` into JPEG/PNG + SHA-256 receipts | ✅ Shipped |
+| **Marketplace Rulebook (`/rules`)** | Versioned JSON rule sets for 5 marketplaces with direct links to official policy documentation | ✅ Shipped |
+| **Bilingual UI (i18n)** | English (default) & Chinese (`中文`) interface, rule explanations, and localized diagnostics | ✅ Shipped |
+| **CLI (`npx skulint`)** | Batch-lint entire product photo directories from terminal or CI pipelines | 🚧 In Progress |
+| **MCP Server** | Allow AI coding and design agents to audit product images automatically | 🚧 In Progress |
+| **On-Device ML (L1.5)** | Browser-local face/hand detection, duplicate angle check, and crop safety | 📋 Planned |
+| **Optional BYOK Vision (L3)** | Bring your own OpenAI-compatible key to detect promotional text overlays, badges, and watermarks | 📋 Planned |
+
+---
+
+## Quick Start
+
+Run SKULint locally in two commands (requires **Node.js 22+** and **pnpm 8+**):
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:4310
+pnpm dev
 ```
 
-Other commands:
+Open [http://localhost:4310](http://localhost:4310) in your browser and drop any product photo onto the canvas.
+
+<details>
+<summary><strong>Development commands & project structure</strong></summary>
 
 ```bash
 pnpm build        # production build
-pnpm typecheck    # tsc across the workspace
-pnpm test         # core engine tests
-pnpm samples      # regenerate fixture images (needs Python 3 + Pillow)
-pnpm visual       # screenshots + interaction checks, expects `pnpm dev` running
+pnpm typecheck    # TypeScript check across the workspace
+pnpm test         # run core engine unit tests
+pnpm lint         # run ESLint
 ```
 
-### Disk space note
-
-Next 16 + Turbopack works best with a hoisted `node_modules`, which is set in
-`.npmrc`. If the system drive is small, point the pnpm store at another volume
-before installing:
-
-```bash
-pnpm config set store-dir D:\pnpm-store
-```
-
-## Project layout
-
-```
+```text
 listing-lint/
-├── apps/web/                 Next.js workbench + marketing pages
-│   ├── src/app/              Landing, /lint, /rules
-│   ├── src/components/       Design system, workbench, landing
-│   ├── src/workers/          Web Worker for decode + L1/L2 analysis
-│   └── public/samples/       Generated fixture images
-├── packages/core/            Deterministic lint engine
-│   ├── src/l1-pixel/         Flood fill, bbox, halo, CIEDE2000
-│   ├── src/l2-metadata/      JPEG/PNG parsing, XMP injection, receipts
-│   ├── src/report/           Rule evaluation and report assembly
-│   └── src/rules/            JSON registry + validation
-├── rules/                    Platform rule sets, editable by PR
-├── scripts/                  Sample generation, visual checks
-├── design.md                 Design system and pre-flight checklist
-└── docs/SPEC.md              Product and architecture spec
+├── apps/web/          Next.js web workbench & rulebook UI
+├── packages/core/     Shared TypeScript compliance & metadata engine (@skulint/core)
+├── rules/             Marketplace rule JSON files (easy to update via PR)
+└── DESIGN.md          UI design system specification
 ```
 
-## How a check runs
+</details>
 
-1. The browser decodes the image to a 1024 px analysis canvas inside a Web
-   Worker.
-2. L1 floods the background from the corners, measures non-white background
-   pixels, the subject bounding box, the outer frame, the 2.5% margin and the
-   inner cutout ring.
-3. L2 parses JPEG/PNG segments for ICC, XMP and IPTC fields.
-4. The rule registry runs only the rules that apply to the selected platforms
-   and slot.
-5. The report and a magenta heatmap bitmap come back to the main thread. The
-   image and its metadata never leave the device.
+---
 
-Metadata injection patches a JPEG APP1 segment or a PNG `iTXt` chunk. The pixel
-data is not re-encoded. The receipt hashes the original bytes with SHA-256.
+## Contributing
 
-## Adding a rule
+Marketplace rules change frequently — PRs updating thresholds in [`rules/*.json`](./rules), adding new marketplaces, or improving translations are always welcome!
 
-Rules are data. Add an object to the relevant `rules/*.json` file:
+1. Fork the repository
+2. Edit a rule file under `rules/` or make your changes
+3. Run `pnpm test` and `pnpm typecheck`
+4. Open a Pull Request with a link to the updated official marketplace policy
 
-```json
-{
-  "id": "px_pure_white",
-  "layer": "L1_PIXEL",
-  "title": "Pure white background",
-  "description": "The connected background must be RGB(255,255,255).",
-  "severity": "error",
-  "slots": ["main"],
-  "check": "pure_white_bg",
-  "params": { "maxNonWhiteRatio": 0.005 },
-  "overlay": "white_heatmap",
-  "policy": "Marketplace policy sentence."
-}
-```
-
-Supported checks live in `packages/core/src/report/evaluate.ts`. The registry
-validates ids, severities, slots and layers at load time, so a typo fails loudly
-instead of silently skipping a rule. Changing thresholds never requires a UI
-change.
-
-## Privacy model
-
-- L1 and L2 run in this tab. There is no image upload endpoint.
-- XMP/IPTC writes and the SHA-256 receipt are generated locally.
-- A future BYOK layer only sends the compressed image to the endpoint the user
-  configures. The key stays in `localStorage`.
-- The early-access form in this build stores its request in `localStorage` and
-  makes no network request. The hosted waitlist is not wired yet.
-
-## Testing
-
-```bash
-pnpm test
-```
-
-The engine suite covers the flood fill, near-white detection, edge and halo
-measurement, resolution and set rules, CIEDE2000, JPEG/PNG metadata injection
-and XMP merging.
-
-`scripts/visual-check.mjs` loads the site with the local Edge binary, saves
-desktop and mobile screenshots, runs the sample analysis and exercises the
-disclosure dialog. It fails if the browser console reports an error or a page
-overflows horizontally.
+---
 
 ## License
 
-MIT. See `LICENSE`.
+Released under the [MIT License](./LICENSE).
