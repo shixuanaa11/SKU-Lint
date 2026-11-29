@@ -25,6 +25,11 @@ export function lintImage(input: LintImageInput): LintImageResult {
   const width = input.imageWidth || input.pixels.width;
   const height = input.imageHeight || input.pixels.height;
 
+  const effectiveHasAlpha =
+    metrics.hasTransparentPixels !== undefined
+      ? metrics.hasTransparentPixels
+      : input.metadata.hasAlpha;
+
   const { issues, evaluatedRules } = evaluateRules(
     {
       metrics,
@@ -33,7 +38,7 @@ export function lintImage(input: LintImageInput): LintImageResult {
       fileSizeBytes: input.fileSizeBytes,
       format: input.format,
       colorSpace: input.metadata.colorSpace,
-      hasAlpha: input.metadata.hasAlpha,
+      hasAlpha: effectiveHasAlpha,
       frameCount: input.metadata.frameCount,
       batchCount: input.batchCount,
       slot: input.slot,

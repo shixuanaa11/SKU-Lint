@@ -103,6 +103,8 @@ export interface PixelMetrics {
   foregroundPixelCount: number;
   meanBackgroundDeviation: number;
   cornerColors: Array<[number, number, number]>;
+  /** True only if at least one pixel actually has alpha < 255. */
+  hasTransparentPixels?: boolean;
 }
 
 export interface MetadataInfo {

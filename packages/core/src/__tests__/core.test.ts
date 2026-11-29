@@ -116,6 +116,39 @@ describe("L1 pixel engine", () => {
     const { metrics } = analyzePixels(pixels);
     expect(metrics.haloPixelRatio).toBeGreaterThan(0.2);
   });
+
+  it("does not eat a white product or flag a silver product as a cutout halo", () => {
+    const whiteProduct = createPixels(100, 100);
+    fillRect(whiteProduct, 10, 10, 80, 80, [242, 242, 244]);
+    const whiteRes = analyzePixels(whiteProduct);
+    expect(whiteRes.metrics.nonPureWhiteBgRatio).toBe(0);
+    expect(whiteRes.metrics.subjectFillRatio).toBeCloseTo(0.8, 2);
+    expect(whiteRes.metrics.haloPixelRatio).toBe(0);
+
+    const silverProduct = createPixels(100, 100);
+    fillRect(silverProduct, 10, 10, 80, 80, [220, 220, 220]);
+    const silverRes = analyzePixels(silverProduct);
+    expect(silverRes.metrics.haloPixelRatio).toBe(0);
+  });
+
+  it("ignores opaque RGBA headers when no pixel is actually transparent", () => {
+    const pixels = createPixels(100, 100);
+    fillRect(pixels, 10, 10, 80, 80, [40, 80, 140]);
+    const result = lintImage({
+      fileName: "opaque-rgba.png",
+      fileSizeBytes: 80_000,
+      imageWidth: 2000,
+      imageHeight: 2000,
+      format: "png",
+      sha256: "3".repeat(64),
+      metadata: metadata({ width: 2000, height: 2000, hasAlpha: true }),
+      pixels,
+      platforms: ["etsy"],
+      slot: "main",
+    });
+
+    expect(result.report.issues.some((i) => i.ruleId === "fmt_file_format")).toBe(false);
+  });
 });
 
 describe("rule evaluation", () => {
@@ -325,6 +358,20 @@ describe("AI drift & batch duplicate detection", () => {
     expect(pairs[0]?.aName).toBe("front.jpg");
     expect(pairs[0]?.bName).toBe("front-copy.jpg");
     expect(pairs[0]?.similarity).toBeGreaterThan(0.95);
+    expect(pairs.some((p) => p.aName === "back.jpg" || p.bName === "back.jpg")).toBe(false);
+  });
+
+  it("avoids false color drift when the same product moves onto a lifestyle backdrop", () => {
+    const studio = createPixels(100, 100);
+    fillRect(studio, 25, 25, 50, 50, [200, 35, 40]);
+
+    const lifestyle = createPixels(100, 100);
+    fillRect(lifestyle, 0, 0, 100, 100, [185, 145, 105]);
+    fillRect(lifestyle, 25, 25, 50, 50, [200, 35, 40]);
+
+    const drift = compareDriftLocal(studio, lifestyle);
+    expect(drift.deltaE).toBeLessThan(2);
+    expect(drift.colorSeverity).toBe("pass");
   });
 });
 

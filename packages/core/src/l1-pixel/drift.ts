@@ -146,9 +146,84 @@ export function extractDominantRgb(
 }
 
 /**
- * Computes a deterministic 128-dim perceptual descriptor (8x8 luminance grid +
- * 64-bin RGB color histogram) normalized to unit length. Used for zero-model
- * batch duplicate-angle detection and Drift Diff structural similarity.
+ * Samples dominant RGB color inside an optional normalized bounding box,
+ * optionally excluding pixels similar to the image's corner/border background
+ * (useful when comparing a white-bg studio shot against a lifestyle AI scene).
+ */
+function extractDominantRgbInRegion(
+  source: PixelSource,
+  box: [number, number, number, number],
+  excludeColors: ReadonlyArray<[number, number, number]>,
+): [number, number, number] | null {
+  const { data, width, height } = source;
+  const insetX = box[2] * 0.12;
+  const insetY = box[3] * 0.12;
+  const minX = Math.max(0, Math.floor((box[0] + insetX) * width));
+  const maxX = Math.min(width - 1, Math.ceil((box[0] + box[2] - insetX) * width));
+  const minY = Math.max(0, Math.floor((box[1] + insetY) * height));
+  const maxY = Math.min(height - 1, Math.ceil((box[1] + box[3] - insetY) * height));
+
+  const buckets = new Int32Array(64);
+  const rSums = new Float64Array(64);
+  const gSums = new Float64Array(64);
+  const bSums = new Float64Array(64);
+  let fgCount = 0;
+
+  const regionArea = Math.max(1, (maxX - minX + 1) * (maxY - minY + 1));
+  const step = Math.max(1, Math.floor(Math.sqrt(regionArea / 25_000)));
+
+  for (let y = minY; y <= maxY; y += step) {
+    for (let x = minX; x <= maxX; x += step) {
+      const offset = (y * width + x) * 4;
+      const r = data[offset] ?? 0;
+      const g = data[offset + 1] ?? 0;
+      const b = data[offset + 2] ?? 0;
+      const a = data[offset + 3] ?? 255;
+      if (isBackgroundCandidate(r, g, b, a)) continue;
+
+      let matchesBorder = false;
+      for (const [br, bg, bb] of excludeColors) {
+        if (Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb) <= 45) {
+          matchesBorder = true;
+          break;
+        }
+      }
+      if (matchesBorder) continue;
+
+      const bin = ((r >> 6) << 4) | ((g >> 6) << 2) | (b >> 6);
+      buckets[bin] = (buckets[bin] ?? 0) + 1;
+      rSums[bin] = (rSums[bin] ?? 0) + r;
+      gSums[bin] = (gSums[bin] ?? 0) + g;
+      bSums[bin] = (bSums[bin] ?? 0) + b;
+      fgCount++;
+    }
+  }
+
+  if (fgCount === 0) return null;
+
+  let bestBin = 0;
+  let bestCount = -1;
+  for (let i = 0; i < 64; i++) {
+    const c = buckets[i] ?? 0;
+    if (c > bestCount) {
+      bestCount = c;
+      bestBin = i;
+    }
+  }
+
+  if (bestCount <= 0) return null;
+  return [
+    Math.round((rSums[bestBin] ?? 0) / bestCount),
+    Math.round((gSums[bestBin] ?? 0) / bestCount),
+    Math.round((bSums[bestBin] ?? 0) / bestCount),
+  ];
+}
+
+/**
+ * Computes a deterministic 128-dim perceptual descriptor (8x8 foreground
+ * silhouette/darkness grid + 64-bin foreground-only RGB color histogram)
+ * normalized to unit length. Excluding pure-white background prevents
+ * unrelated white-background SKU photos from collapsing to >90% similarity.
  */
 export function computeImageEmbedding(source: PixelSource): number[] {
   const { data, width, height } = source;
@@ -159,6 +234,7 @@ export function computeImageEmbedding(source: PixelSource): number[] {
   const cellCounts = new Int32Array(gridSize * gridSize);
   const stepX = Math.max(1, Math.floor(width / 128));
   const stepY = Math.max(1, Math.floor(height / 128));
+  let fgPixels = 0;
 
   for (let y = 0; y < height; y += stepY) {
     const gy = Math.min(gridSize - 1, Math.floor((y / height) * gridSize));
@@ -168,29 +244,42 @@ export function computeImageEmbedding(source: PixelSource): number[] {
       const r = data[offset] ?? 0;
       const g = data[offset + 1] ?? 0;
       const b = data[offset + 2] ?? 0;
-      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      const a = data[offset + 3] ?? 255;
 
       const cellIdx = gy * gridSize + gx;
-      vector[cellIdx] = (vector[cellIdx] ?? 0) + lum;
       cellCounts[cellIdx] = (cellCounts[cellIdx] ?? 0) + 1;
+
+      if (isBackgroundCandidate(r, g, b, a)) continue;
+
+      // Foreground silhouette & darkness contribution (0 for pure white background)
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      vector[cellIdx] = (vector[cellIdx] ?? 0) + (0.65 + 0.35 * (1 - lum));
 
       const bin = ((r >> 6) << 4) | ((g >> 6) << 2) | (b >> 6);
       const histIdx = gridSize * gridSize + bin;
       vector[histIdx] = (vector[histIdx] ?? 0) + 1;
+      fgPixels++;
     }
   }
 
-  let histTotal = 0;
+  // Fallback for blank/all-white images so the descriptor stays non-zero
+  if (fgPixels === 0) {
+    for (let i = 0; i < gridSize * gridSize; i++) vector[i] = 1 / gridSize;
+    return vector;
+  }
+
   for (let i = 0; i < gridSize * gridSize; i++) {
     const count = cellCounts[i] ?? 0;
-    vector[i] = count > 0 ? (vector[i] ?? 0) / count : 0;
+    vector[i] = count > 0 ? ((vector[i] ?? 0) / count) * 1.35 : 0;
   }
+
+  let histTotal = 0;
   for (let i = gridSize * gridSize; i < vector.length; i++) {
     histTotal += vector[i] ?? 0;
   }
   if (histTotal > 0) {
     for (let i = gridSize * gridSize; i < vector.length; i++) {
-      vector[i] = ((vector[i] ?? 0) / histTotal) * 2.5;
+      vector[i] = ((vector[i] ?? 0) / histTotal) * 3.0;
     }
   }
 
@@ -264,7 +353,20 @@ export function compareDriftLocal(
     options.originalPoint || options.generatedPoint ? "point" : "auto_foreground";
 
   const originalDominantRgb = extractDominantRgb(original, options.originalPoint);
-  const generatedDominantRgb = extractDominantRgb(generated, options.generatedPoint);
+  const genTotalPixels = Math.max(1, generated.width * generated.height);
+  const genIsLifestyleScene =
+    !options.generatedPoint &&
+    genAnalysis.metrics.backgroundPixelCount / genTotalPixels < 0.05 &&
+    origAnalysis.metrics.subjectBoundingBox !== null;
+
+  const generatedDominantRgb =
+    (genIsLifestyleScene && origAnalysis.metrics.subjectBoundingBox
+      ? extractDominantRgbInRegion(
+          generated,
+          origAnalysis.metrics.subjectBoundingBox.box,
+          genAnalysis.metrics.cornerColors,
+        )
+      : null) ?? extractDominantRgb(generated, options.generatedPoint);
 
   const deltaE = deltaE2000(originalDominantRgb, generatedDominantRgb);
   const colorSeverity = deltaEToSeverity(deltaE);

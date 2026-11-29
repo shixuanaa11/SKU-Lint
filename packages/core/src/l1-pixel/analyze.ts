@@ -10,13 +10,23 @@ import type { HeatmapData, PixelMetrics, PixelSource } from "../types";
  */
 
 const BACKGROUND_TOLERANCE = 235;
+const BACKGROUND_STEP_LIMIT = 6;
+const BACKGROUND_SEED_DRIFT = 16;
+const EDGE_TRANSITION_RING_PX = 3;
 const HALO_RING_PX = 4;
+const LIGHT_PRODUCT_LUM_THRESHOLD = 185;
+const HALO_INTERIOR_CONTRAST = 30;
 const SAFE_MARGIN_RATIO = 0.025;
 const HEATMAP_COLOR: [number, number, number] = [255, 0, 127];
 const HEATMAP_ALPHA = 190;
 
+function isTransparent(data: Uint8ClampedArray | Uint8Array, offset: number): boolean {
+  return data[offset + 3] < 16;
+}
+
 function isNearWhite(data: Uint8ClampedArray | Uint8Array, offset: number): boolean {
   return (
+    data[offset + 3] >= 250 &&
     data[offset] >= BACKGROUND_TOLERANCE &&
     data[offset + 1] >= BACKGROUND_TOLERANCE &&
     data[offset + 2] >= BACKGROUND_TOLERANCE
@@ -43,10 +53,33 @@ function floodFillBackground(
   let head = 0;
   let tail = 0;
 
+  let seedR = 255;
+  let seedG = 255;
+  let seedB = 255;
+  let seedCount = 0;
+  let transparentMode = false;
+
   const seed = (x: number, y: number) => {
     const index = y * width + x;
     if (background[index] === 1) return;
-    if (!isNearWhite(data, index * 4)) return;
+    const offset = index * 4;
+    if (isTransparent(data, offset)) {
+      transparentMode = true;
+      background[index] = 1;
+      queue[tail++] = index;
+      return;
+    }
+    if (!isNearWhite(data, offset)) return;
+    if (seedCount === 0) {
+      seedR = data[offset];
+      seedG = data[offset + 1];
+      seedB = data[offset + 2];
+    } else {
+      seedR = Math.round((seedR * seedCount + data[offset]) / (seedCount + 1));
+      seedG = Math.round((seedG * seedCount + data[offset + 1]) / (seedCount + 1));
+      seedB = Math.round((seedB * seedCount + data[offset + 2]) / (seedCount + 1));
+    }
+    seedCount++;
     background[index] = 1;
     queue[tail++] = index;
   };
@@ -56,8 +89,8 @@ function floodFillBackground(
   seed(0, height - 1);
   seed(width - 1, height - 1);
 
-  // If the subject covers every corner, fall back to any near-white border
-  // pixel so a product shot cropped at the corner still gets a background mask.
+  // If the subject covers every corner, fall back to any near-white or transparent
+  // border pixel so a product shot cropped at the corner still gets a background mask.
   if (tail === 0) {
     for (let x = 0; x < width; x++) {
       seed(x, 0);
@@ -69,35 +102,58 @@ function floodFillBackground(
     }
   }
 
+  const canExpand = (curOffset: number, nextOffset: number): boolean => {
+    if (transparentMode && isTransparent(data, curOffset)) {
+      return isTransparent(data, nextOffset);
+    }
+    if (!isNearWhite(data, nextOffset)) return false;
+    const nr = data[nextOffset];
+    const ng = data[nextOffset + 1];
+    const nb = data[nextOffset + 2];
+    const stepDiff = Math.max(
+      Math.abs(nr - data[curOffset]),
+      Math.abs(ng - data[curOffset + 1]),
+      Math.abs(nb - data[curOffset + 2]),
+    );
+    if (stepDiff > BACKGROUND_STEP_LIMIT) return false;
+    const seedDiff = Math.max(
+      Math.abs(nr - seedR),
+      Math.abs(ng - seedG),
+      Math.abs(nb - seedB),
+    );
+    return seedDiff <= BACKGROUND_SEED_DRIFT;
+  };
+
   while (head < tail) {
     const index = queue[head++];
+    const curOffset = index * 4;
     const x = index % width;
     const y = (index / width) | 0;
 
     if (x > 0) {
       const next = index - 1;
-      if (background[next] === 0 && isNearWhite(data, next * 4)) {
+      if (background[next] === 0 && canExpand(curOffset, next * 4)) {
         background[next] = 1;
         queue[tail++] = next;
       }
     }
     if (x < width - 1) {
       const next = index + 1;
-      if (background[next] === 0 && isNearWhite(data, next * 4)) {
+      if (background[next] === 0 && canExpand(curOffset, next * 4)) {
         background[next] = 1;
         queue[tail++] = next;
       }
     }
     if (y > 0) {
       const next = index - width;
-      if (background[next] === 0 && isNearWhite(data, next * 4)) {
+      if (background[next] === 0 && canExpand(curOffset, next * 4)) {
         background[next] = 1;
         queue[tail++] = next;
       }
     }
     if (y < height - 1) {
       const next = index + width;
-      if (background[next] === 0 && isNearWhite(data, next * 4)) {
+      if (background[next] === 0 && canExpand(curOffset, next * 4)) {
         background[next] = 1;
         queue[tail++] = next;
       }
@@ -178,9 +234,30 @@ export function analyzePixels(source: PixelSource): PixelAnalysis {
   const total = width * height;
   const background = floodFillBackground(data, width, height);
 
+  const allCornersPureWhite =
+    isPureWhite(data, 0) &&
+    isPureWhite(data, (width - 1) * 4) &&
+    isPureWhite(data, (height - 1) * width * 4) &&
+    isPureWhite(data, ((height - 1) * width + width - 1) * 4);
+
+  const hasForegroundNearby = (cx: number, cy: number, radius: number): boolean => {
+    const minY = Math.max(0, cy - radius);
+    const maxY = Math.min(height - 1, cy + radius);
+    const minX = Math.max(0, cx - radius);
+    const maxX = Math.min(width - 1, cx + radius);
+    for (let ny = minY; ny <= maxY; ny++) {
+      const row = ny * width;
+      for (let nx = minX; nx <= maxX; nx++) {
+        if (background[row + nx] === 0) return true;
+      }
+    }
+    return false;
+  };
+
   let backgroundPixelCount = 0;
   let nonWhiteBackgroundPixels = 0;
   let deviationSum = 0;
+  let hasTransparentPixels = false;
 
   let minX = width;
   let minY = height;
@@ -192,17 +269,32 @@ export function analyzePixels(source: PixelSource): PixelAnalysis {
     for (let x = 0; x < width; x++) {
       const index = y * width + x;
       const offset = index * 4;
+      if (data[offset + 3] < 255) {
+        hasTransparentPixels = true;
+      }
 
       if (background[index] === 1) {
         backgroundPixelCount++;
         if (!isPureWhite(data, offset)) {
-          nonWhiteBackgroundPixels++;
-          deviationSum += Math.max(
-            255 - data[offset],
-            255 - data[offset + 1],
-            255 - data[offset + 2],
-            data[offset + 3] === 255 ? 0 : 255,
-          );
+          // On genuine pure-white backdrops (all 4 corners = RGB 255), forgive subtle
+          // JPEG DCT ringing / anti-aliasing pixels immediately adjacent to the subject.
+          const isEdgeCompressionArtifact =
+            allCornersPureWhite &&
+            data[offset + 3] === 255 &&
+            data[offset] >= 246 &&
+            data[offset + 1] >= 246 &&
+            data[offset + 2] >= 246 &&
+            hasForegroundNearby(x, y, EDGE_TRANSITION_RING_PX);
+
+          if (!isEdgeCompressionArtifact) {
+            nonWhiteBackgroundPixels++;
+            deviationSum += Math.max(
+              255 - data[offset],
+              255 - data[offset + 1],
+              255 - data[offset + 2],
+              data[offset + 3] === 255 ? 0 : 255,
+            );
+          }
         }
         continue;
       }
@@ -258,14 +350,32 @@ export function analyzePixels(source: PixelSource): PixelAnalysis {
     }
   }
 
-  // Grey fringe inside the cutout edge.
+  // Grey fringe inside the cutout edge, calibrated against the product interior
+  // so naturally white/silver/light-grey products are not flagged as cutout halos.
   const distance = distanceFromBackground(background, width, height);
+  let interiorLumSum = 0;
+  let interiorCount = 0;
+  for (let i = 0; i < total; i++) {
+    if (background[i] === 1) continue;
+    if (distance[i] <= HALO_RING_PX + 1.5) continue;
+    const offset = i * 4;
+    interiorLumSum +=
+      0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2];
+    interiorCount++;
+  }
+  const interiorMeanLum = interiorCount > 0 ? interiorLumSum / interiorCount : 0;
+  const isLightColoredProduct = interiorCount > 0 && interiorMeanLum >= LIGHT_PRODUCT_LUM_THRESHOLD;
+
   let haloBandPixels = 0;
   let haloPixels = 0;
   for (let i = 0; i < total; i++) {
     if (background[i] === 1) continue;
-    if (distance[i] > HALO_RING_PX + 0.5) continue;
+    // Skip the single-pixel anti-aliasing rim (distance <= 1) and measure 2-4px inward
+    // so clean curved/JPEG-compressed edges are not confused with a multi-pixel grey cutout fringe.
+    if (distance[i] <= 1.05 || distance[i] > HALO_RING_PX + 0.5) continue;
     haloBandPixels++;
+
+    if (isLightColoredProduct) continue;
 
     const offset = i * 4;
     const r = data[offset];
@@ -273,7 +383,13 @@ export function analyzePixels(source: PixelSource): PixelAnalysis {
     const b = data[offset + 2];
     const min = Math.min(r, g, b);
     const max = Math.max(r, g, b);
-    if (min >= 200 && max <= 253 && max - min <= 14) {
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (
+      min >= 200 &&
+      max <= 253 &&
+      max - min <= 14 &&
+      (interiorCount === 0 || lum - interiorMeanLum >= HALO_INTERIOR_CONTRAST)
+    ) {
       haloPixels++;
     }
   }
@@ -315,6 +431,7 @@ export function analyzePixels(source: PixelSource): PixelAnalysis {
         data[((height - 1) * width + width - 1) * 4 + 2],
       ],
     ],
+    hasTransparentPixels,
   };
 
   return {
