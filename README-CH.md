@@ -2,78 +2,111 @@
 
 # SKULint
 
-**面向跨境电商的商品图上架前合规体检工具 —— 100% 本地运行、完全开源免费。**
+**面向跨境电商的商品图上架前合规体检、一键修复与 AI 防漂移审计工具 —— 本地优先、开源免费。**
 
-在商品图上传到 Amazon、TikTok Shop、Walmart、Google Merchant (GMC) 或 Etsy 之前，提前揪出非纯白背景、主体占比不足、抠图灰边、尺寸不达标和缺失 AI 披露标签等问题，避免 Listing 被平台机审拦截或降权。
+在商品图上传到 **Amazon、TikTok Shop、Walmart、Google Merchant (GMC) 或 Etsy** 之前，提前揪出非纯白背景（`RGB 254`）、主体占比不足、安全边距违规、抠图灰边、人物/手部误入、AI 生图色差漂移以及缺失 AI 披露元数据等问题，避免 Listing 被平台机审拦截或降权。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-111111?style=flat-square)](./LICENSE)
-[![100% Local](https://img.shields.io/badge/Privacy-100%25%20%E6%9C%AC%E5%9C%B0%E8%BF%90%E8%A1%8C-16a34a?style=flat-square)](#隐私与本地优先)
+[![Local-First](https://img.shields.io/badge/Privacy-%E6%9C%AC%E5%9C%B0%E4%BC%98%E5%85%88-16a34a?style=flat-square)](#核心机制四层检测架构)
 [![Languages](https://img.shields.io/badge/i18n-EN%20%7C%20%E4%B8%AD%E6%96%87-3f3f46?style=flat-square)](#核心功能)
 
 [English](./README.md) · **简体中文**
 
-[核心功能](#核心功能) · [支持平台与官方文档](#支持平台与官方文档) · [项目开发进度](#项目开发进度) · [快速开始](#快速开始) · [参与贡献](#参与贡献)
+[Demo 演示](#-demo-演示) · [核心功能](#核心功能) · [核心机制](#核心机制四层检测架构) · [支持平台](#支持平台与官方文档) · [快速开始](#快速开始)
 
 <br />
 
-![SKULint 工作台浅色模式](./shots/workbench-light.png)
+![SKULint 完整交互流程 Demo](./shots/demo-walkthrough.gif)
 
 </div>
 
 ---
 
-## 为什么做 SKULint？
+## 🎬 Demo 演示
 
-做跨境电商和视觉设计的团队经常遇到这种糟心事：精修好的主图刚上传，几小时后就被平台机审打回或限制搜索展现——原因往往只是肉眼根本看不出的细节：背景角落是 `RGB(254, 254, 254)` 而非纯白 `255`、主体只占画面的 `73%` 没到 `85%`、边缘留了隐约的抠图灰边，或者漏写了 AI 合成披露元数据。
+上方动图展示了完整操作流程，以下为各核心场景实拍截图：
 
-市面上大多数检测工具都需要**注册账号、按月付费，还要把未发布的新品原图上传到第三方云服务器**。
+| 01 · 上架前像素体检（浅色模式） | 一键合规修复（`33 → 94 / 100`） |
+| :---: | :---: |
+| ![SKULint 体检工作台 — 浅色模式](./shots/workbench-preflight-light.png) | ![一键合规修复效果](./shots/workbench-autofix.png) |
+| *玫瑰红纯白热力图直观暴露 `RGB(254,254,254)` 背景、1px 边缘触碰、73.6% 主体占比不足与抠图灰边。* | *基于梯度感知连通域算法，自动将外围背景归一为纯白 `RGB(255,255,255)` 并重排主体占比至 87.0%。* |
 
-**SKULint 选择了完全相反的方式：**
-- **完全开源免费** —— MIT 协议开源，无需登录、无水印、无检测次数限制。
-- **零上传、100% 本地** —— 所有像素分析与元数据写入均在你的浏览器本地完成，新品原图绝不离开你的设备。
-- **所见即所得** —— 不只给一个模糊分数，而是直接在画布上用热力图标出每一处违规像素，并给出对应的平台标准阈值。
+| 暗房审图模式（Darkroom Mode） | 02 · AI 生图防漂移对比（实拍 vs AI 渲染） |
+| :---: | :---: |
+| ![SKULint 体检工作台 — 暗房模式](./shots/workbench-preflight-dark.png) | ![AI 生图防漂移工作台](./shots/workbench-drift-diff.png) |
+| *纯净中性灰阶暗房界面，支持主体占比框、安全边距线、4× 放大镜与悬停实时 RGB 取色。* | *双图对比测算 CIEDE2000（`ΔE00`）感知色差与结构相似度，支持可选 L3 包装文字与 Logo 畸变审计。* |
+
+<div align="center">
+
+![五大电商平台规则库与官方文档链接](./shots/rules-marketplace.png)
+*透明规则库（`/rules`）—— 所有阈值均以版本化 JSON 公开维护，并附带各平台官方原政策文档直达链接。*
+
+</div>
 
 ---
 
 ## 核心功能
 
-### 可视化像素诊断
-- **纯白背景热力图（Heatmap）**：将背景中所有非 `RGB(255, 255, 255)` 的灰白像素以玫瑰红色直观高亮，一眼看到平台机审眼中的瑕疵。
-- **主体占比与安全边距检查**：自动框选商品主体并测算画面占比，同时校验严苛的边缘留白（如 Amazon 1px 边框、Walmart 2.5% 安全边距）。
-- **抠图灰边 / 光晕检测**：提前发现去背残留的灰色边缘与毛刺，避免详情页放大后露出破绽。
-- **实时像素取色器**：鼠标悬停画布任意位置即可读取原始像素的精确 `RGB` 数值，不受叠加图层干扰。
+### 1. 可视化像素上架前体检（`01 Pre-Flight`）
+- **纯白背景热力图（Heatmap）**：将背景中所有非 `RGB(255,255,255)` 的灰白像素以玫瑰红色高亮，一眼看穿平台机审眼中的瑕疵。
+- **主体占比与安全边距辅助线**：自动测算商品主体外接框与画面占比（如 Amazon `≥ 85%`、GMC `≥ 75%`），并校验严格边缘留白（Amazon `1px` 纯白边框、Walmart `2.5%` 安全边距）。
+- **抠图灰边 / 光晕检测**：扫描主体内边缘，提前发现去背残留的低饱和度灰边与毛刺。
+- **4× 局部放大镜 & 实时 RGB 取色器**：支持 4 倍精细检视边缘，或悬停画布任意位置读取不受遮罩干扰的原始 `RGB` 值。
+- **整套 SKU 批量体检 & 远程图片 URL 导入**：支持一次拖入整套商品图（自动校验套图数量与重复度），也支持粘贴公网商品图链接通过 `/api/fetch-image` 直接拉取体检。
 
-### 多平台同时体检与批量排查
-- 支持单图即拖即测，也支持一次拖入整套 SKU 图片，同时对照 **Amazon、TikTok Shop、Walmart、Google Merchant (GMC)、Etsy** 五大平台规则进行检查。
-- 支持一键切换 **主图（Main）** 与 **副图（Secondary）**，自动匹配对应坑位的合规标准。
-- 支持导出结构化 **JSON 审计报告**，方便同步给摄影师、修图师或运营团队逐项整改。
+### 2. 一键合规自动修复（`/api/fix`）
+- 复用与检测引擎一致的**梯度感知边界泛洪算法**，自动将连通背景像素精准归白为 `RGB(255,255,255)`，同时保护商品内部白色标签与浅色包装不被误伤。
+- 自动重排画面边距与主体占比，修复完成后即时复检并下载合规成品图。
 
-### 无损 AI 披露元数据写入与 SHA-256 存证
-- 针对平台日益严格的 AI 合成内容披露要求，支持在本地直接将 **Amazon `synthetic-performer` XMP** 与 **IPTC `DigitalSourceType`** 写入 JPEG / PNG 二进制文件，**全程不重编码压缩，原始画质零损失**。
-- 写入完成后自动生成绑定文件精确字节的 **SHA-256 存证回执**，方便留档备查。
+### 3. AI 生图防漂移对比（`02 AI Drift Diff`）
+- 专为使用 AI 商拍 / 虚拟棚拍的团队设计，将**原始实拍图**与 **AI 生成图**并排对比。
+- 支持跨背景测算商品主体的 **CIEDE2000（`ΔE00`）感知色差**（支持自动前景采样或点击锁定采样点）与**结构相似度**。
+- 支持叠加 **L3 BYOK 包装文字与 Logo 审计**，排查 AI 常见的乱码文字、Logo 变形或产品结构幻觉。
 
-### 为日常工作流打磨的清爽体验
-- **浅色 & 暗房双主题**：纯净中性灰阶搭配克制的磨砂玻璃浮层，白天黑夜都能准确校色与看图。
-- **中英文双语切换**：默认英文（适配海外团队），右上角一键切换简体中文，包含完整中文规则与诊断文案。
-- **透明规则库（`/rules`）**：所有规则阈值公开透明，并附带各平台**官方原政策文档直达链接**。
+### 4. 无损 AI 披露元数据写入与 SHA-256 存证（L2）
+- 直接在 JPEG / PNG 二进制层写入 **Amazon `contains-synthetic-performer` XMP** 与 **IPTC `DigitalSourceType`**（`compositeSynthetic`、`trainedAlgorithmicMedia`、`algorithmicMedia`），**全程不重编码压缩，画质零损失**。
+- 自动生成绑定输出文件精确字节的 **SHA-256 合规存证回执 JSON**。
+
+### 5. 命令行工具（CLI）与 MCP Server
+- **`@skulint/cli`**：在终端或 CI/CD 流水线中批量体检整个商品图目录（支持 `--fail-on-warning`、`--json`、`--report`），并支持命令行无损注入 AI 披露元数据。
+- **`@skulint/mcp-server`**：标准 stdio 协议 MCP Server，提供 `lint_ecommerce_image` 与 `inject_ai_disclosure_metadata` 两个工具，让 AI 编程/设计 Agent 自动完成商品图质检。
 
 ---
 
-## 更多界面截图
+## 核心机制：四层检测架构
 
-| 暗房模式（Darkroom Mode） | 规则库与官方文档入口 |
-| :---: | :---: |
-| ![SKULint 工作台深色模式](./shots/workbench-dark.png) | ![SKULint 规则库](./shots/rules-1440.png) |
+SKULint 将**确定性本地规则**与**端侧轻量模型 / 可选云端视觉模型**清晰分层，兼顾检测速度、零成本与新品原图隐私：
+
+```mermaid
+flowchart LR
+    Input["商品图片 / 远程 URL"] --> L1["L1 · 确定性像素与格式引擎<br/>(@skulint/core)"]
+    L1 --> L15["L1.5 · 浏览器端侧 MediaPipe ML<br/>(WebAssembly 本地推理)"]
+    L1 --> L2["L2 · 二进制元数据与 XMP/IPTC<br/>(无损写入 + SHA-256 存证)"]
+    L1 --> L3["L3 · 可选 BYOK 视觉大模型审计<br/>(直连或无状态 /api/vlm 中转)"]
+    L1 --> Fix["一键自动修复引擎<br/>(sharp + 梯度感知泛洪)"]
+    L15 --> Report["统一合规报告 & 可视化图层"]
+    L2 --> Report
+    L3 --> Report
+```
+
+### 各层级工作机制详解
+
+| 检测层级 | 运行环境 | 检测内容与实现机制 | 网络与隐私特性 |
+| --- | --- | --- | --- |
+| **L1 · 像素与格式引擎** | 浏览器 / Node（`@skulint/core`） | 采用**梯度感知边界泛洪填充（Gradient-Aware Flood Fill）**从图像四边追踪连通背景，精准区分非纯白背景与商品内部白色标签；自动计算主体外接框、画面占比、1px / 2.5% 边缘触碰、内边缘抠图光晕比例、分辨率、宽高比、文件体积、ICC sRGB 色彩空间及套图完整度，并对照 `rules/*.json` 版本化规则出分。 | **100% 本地运行**（图片不离设备） |
+| **L1.5 · 端侧轻量模型** | 浏览器 WASM（`@mediapipe/tasks-vision`） | 按需加载本地 MediaPipe 模型（`blaze_face_short_range`、`hand_landmarker`、`mobilenet_v3_small`），在浏览器本地完成**主图人脸/手部违规检测**，并提取图像语义向量用于**批量 >90% 近似重复图查重**。 | **100% 本地推理**（WASM 本地执行） |
+| **L2 · 元数据与存证** | 浏览器 / Node（`@skulint/core`） | 直接解析 JPEG `APP1/APP13` 与 PNG `iTXt/eXIf/iCCP` 二进制块，无损插入 Amazon XMP 与 IPTC `DigitalSourceType` 标签（不触发像素重编码），并基于精确文件字节计算 SHA-256 摘要回执。 | **100% 本地无损**（零画质损耗） |
+| **L3 · BYOK 视觉审计** | 用户自有 OpenAI 兼容 VLM | 按需开启语义级审查：识别促销角标（如 `20% OFF`）、水印、牛皮癣文案、多余道具及 AI 防漂移中的包装文字错误。默认由浏览器直连用户配置的模型接口，若遇浏览器 CORS 拦截则自动回退至本地无状态 `/api/vlm` 中转（不记录、不存储 API Key）。 | **完全可选（自带 Key）** |
 
 ---
 
 ## 支持平台与官方文档
 
-所有规则阈值均以带版本号的 JSON 文件维护在 [`rules/`](./rules) 目录中，并可直接对照平台官方政策：
+所有规则阈值均以带版本号的 JSON 文件维护在 [`rules/`](./rules) 目录中，可直接核对各平台官方政策：
 
 | 电商平台 | 核心检测项 | 官方政策原文档 |
 | --- | --- | --- |
-| **Amazon** | 纯白背景、85% 主体占比、1px 边框、抠图灰边、分辨率下限、sRGB 色彩空间 | [Amazon Seller Central (G1881)](https://sellercentral.amazon.com/help/hub/reference/external/G1881?locale=en-US) |
+| **Amazon** | 纯白背景（`RGB 255`）、85% 主体占比、1px 纯白边框、抠图灰边、分辨率下限、sRGB 色彩空间 | [Amazon Seller Central (G1881)](https://sellercentral.amazon.com/help/hub/reference/external/G1881?locale=en-US) |
 | **TikTok Shop** | 纯白主图、600px / 800px 分辨率下限、1:1 比例、5 MB 上限、5 张套图完整度 | [TikTok Shop Academy](https://seller-us.tiktok.com/university/essay?knowledge_id=481891871868714&lang=en) |
 | **Walmart** | 纯白 Silo 背景、2.5% 安全边距、抠图灰边、5 MB 体积上限 | [Walmart Marketplace Learn](https://marketplacelearn.walmart.com/ca/guides/product-content-page-image-guidelines-requirements) |
 | **Google Merchant (GMC)** | 75% 主体占比、500×500 最低分辨率（2027 新规）、16 MB / 64 MP 上限 | [Google Merchant Center](https://support.google.com/merchants/answer/6324350?hl=en) |
@@ -81,58 +114,62 @@
 
 ---
 
-## 项目开发进度
-
-SKULint 正在持续开源迭代中，以下是当前各模块的实际完成情况：
-
-| 模块 | 功能说明 | 当前状态 |
-| --- | --- | --- |
-| **像素合规检测引擎（L1）** | 纯白背景连通域检测、主体占比、1px / 2.5% 安全边距、抠图光晕、分辨率、比例、体积、ICC 色彩空间、套图完整度 | ✅ 已完成 |
-| **可视化工作台** | 拖放上传与批量切换、玫瑰红纯白热力图、主体占比框、悬停 RGB 取色、浅色/暗房主题、JSON 报告导出 | ✅ 已完成 |
-| **AI 披露元数据工具（L2）** | 解析并无损写入 Amazon XMP `synthetic-performer` 与 IPTC `DigitalSourceType` 标签 + SHA-256 存证回执 | ✅ 已完成 |
-| **五大平台规则库（`/rules`）** | 社区可编辑的版本化 JSON 规则集，附带各平台官方文档原链接 | ✅ 已完成 |
-| **命令行工具（`npx skulint`）** | 在终端或 CI 流水线中批量检测整个商品目录 | 🚧 开发中 |
-| **MCP Server** | 让 AI 编程与设计 Agent 自动调用 SKULint 校验商品图 | 🚧 开发中 |
-| **端侧轻量模型（L1.5）** | 浏览器本地人脸/手部检测、重复角度查重与裁切安全检查 | 📋 规划中 |
-| **可选 BYOK 视觉检测（L3）** | 支持配置自有 OpenAI 兼容接口，识别促销文字、角标与水印 | 📋 规划中 |
-
----
-
-## 隐私与本地优先
-
-- **无任何上传接口**：图片解码、像素扫描、元数据注入均在你的本机浏览器中执行。
-- **免登录、零追踪**：打开即用，无需账号，也不收集任何商品图片数据。
-- **完全透明可审计**：检测算法与平台阈值全部开源，随时可自行审查或定制。
-
----
-
 ## 快速开始
 
-只需两行命令即可在本地启动 SKULint（需要 **Node.js 22+** 与 **pnpm 8+**）：
+环境要求：**Node.js 22+** 与 **pnpm 8+**。
+
+### Web 工作台
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-启动后访问 [http://localhost:4310](http://localhost:4310)，拖入任意商品图即可开始体检。
+启动后访问 [http://localhost:4310](http://localhost:4310)，拖入任意商品图（或点击 **Sample 1 / 2 / 3**，以及 `02 AI 生图防漂移` 中的 **加载示例对比图**）即可体验。
 
-<details>
-<summary><strong>开发命令与项目目录说明</strong></summary>
+### 命令行工具（`@skulint/cli`）
 
 ```bash
-pnpm build        # 生产构建
+# 对整个商品图目录按 Amazon 与 GMC 主图规则执行批量体检
+pnpm --filter @skulint/cli exec skulint ./product-photos -p amazon,gmc -s main --report audit.json
+
+# 无损写入 Amazon 与 IPTC AI 披露元数据并生成 SHA-256 存证回执
+pnpm --filter @skulint/cli exec skulint inject ./hero.jpg --synthetic-performer --digital-source compositeSynthetic
+```
+
+### MCP Server（`@skulint/mcp-server`）
+
+在任意支持 MCP 的 AI 客户端（Claude Desktop、Cursor、Antigravity 等）中配置：
+
+```json
+{
+  "mcpServers": {
+    "skulint": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"]
+    }
+  }
+}
+```
+
+<details>
+<summary><strong>常用开发命令与项目目录结构</strong></summary>
+
+```bash
+pnpm build        # 全仓生产构建
 pnpm typecheck    # 全仓 TypeScript 类型检查
-pnpm test         # 运行核心引擎单元测试
+pnpm test         # 运行 @skulint/core 单元测试
 pnpm lint         # 运行 ESLint 检查
 ```
 
 ```text
 listing-lint/
-├── apps/web/          Next.js 工作台、落地页与规则库界面
-├── packages/core/     共享的 TypeScript 像素与元数据检测引擎（@skulint/core）
-├── rules/             五大平台规则 JSON 文件（欢迎直接提 PR 更新阈值）
-└── DESIGN.md          UI 设计系统规范
+├── apps/web/               Next.js 工作台、API 路由（/api/fix、/api/fetch-image、/api/vlm）与规则库界面
+├── packages/core/          共享的 TypeScript L1 像素、漂移与 L2 元数据引擎（@skulint/core）
+├── packages/cli/           面向终端与 CI 的批量合规命令行工具（@skulint/cli）
+├── packages/mcp-server/    面向 AI Agent 的 stdio MCP Server（@skulint/mcp-server）
+├── rules/                  五大平台版本化规则 JSON（欢迎提 PR 更新阈值）
+└── shots/                  README 界面截图与 Demo 动图
 ```
 
 </details>
@@ -141,12 +178,12 @@ listing-lint/
 
 ## 参与贡献
 
-电商平台规则经常调整，非常欢迎通过 PR 更新 [`rules/*.json`](./rules) 中的阈值、补充新平台规则或完善翻译！
+电商平台规则经常迭代，非常欢迎通过 PR 更新 [`rules/*.json`](./rules) 中的阈值、补充新平台或完善多语言文案：
 
 1. Fork 本仓库
 2. 修改 `rules/` 下的规则文件或提交你的功能改进
 3. 运行 `pnpm test` 与 `pnpm typecheck` 确认通过
-4. 提交 Pull Request（如涉及平台规则变动，建议附上官方政策原链接）
+4. 提交 Pull Request（若涉及平台规则变动，建议附上官方政策原文档链接）
 
 ---
 
