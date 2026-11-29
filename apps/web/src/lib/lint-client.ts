@@ -14,6 +14,7 @@ import {
 export interface ClientAnalysisResult {
   report: ImageAuditReport;
   heatmap: ImageData;
+  embedding: number[];
 }
 
 interface Pending {
@@ -46,6 +47,7 @@ export class LintWorkerClient {
       pending.resolve({
         report: response.report,
         heatmap: new ImageData(data, width, height),
+        embedding: response.embedding,
       });
     };
 

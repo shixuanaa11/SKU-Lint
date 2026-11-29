@@ -35,5 +35,6 @@ export type LintWorkerResponse =
       ok: true;
       report: ImageAuditReport;
       heatmap: SerializedHeatmap;
+      embedding: number[];
     }
   | { id: string; ok: false; error: string };

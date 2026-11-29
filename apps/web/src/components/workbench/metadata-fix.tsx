@@ -24,14 +24,17 @@ export function MetadataFix({
   report: ImageAuditReport;
 }) {
   const { locale } = useI18n();
+  const zh = locale === "zh";
   const copy = UI_COPY[locale].metadata;
   const [open, setOpen] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+  const [syntheticPerformer, setSyntheticPerformer] = useState(true);
+  const [syntheticBg, setSyntheticBg] = useState(true);
   const [working, setWorking] = useState(false);
   const [result, setResult] = useState<Awaited<
     ReturnType<typeof injectDisclosureMetadata>
   > | null>(null);
   const supported = ["png", "jpeg"].includes(report.dimensions.format);
+  const canWrite = syntheticPerformer || syntheticBg;
 
   return (
     <>
@@ -41,7 +44,8 @@ export function MetadataFix({
         disabled={!supported}
         onClick={() => {
           setOpen(true);
-          setConfirmed(false);
+          setSyntheticPerformer(true);
+          setSyntheticBg(true);
           setResult(null);
         }}
       >
@@ -54,16 +58,37 @@ export function MetadataFix({
         description={copy.description}
       >
         <p className="text-[14px] leading-relaxed text-ink-secondary">{copy.body}</p>
-        <div className="my-5 flex items-start gap-3">
-          <Checkbox
-            id="confirm-ai"
-            checked={confirmed}
-            onCheckedChange={(value) => setConfirmed(value === true)}
-            disabled={working || !!result}
-          />
-          <Label htmlFor="confirm-ai" className="text-[13px] leading-relaxed">
-            {copy.confirmLabel}
-          </Label>
+        <div className="my-5 space-y-3">
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="confirm-ai-performer"
+              checked={syntheticPerformer}
+              onCheckedChange={(value) => setSyntheticPerformer(value === true)}
+              disabled={working || !!result}
+            />
+            <Label htmlFor="confirm-ai-performer" className="text-[13px] leading-relaxed">
+              {copy.confirmLabel}
+              <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">
+                (Amazon XMP)
+              </span>
+            </Label>
+          </div>
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="confirm-ai-bg"
+              checked={syntheticBg}
+              onCheckedChange={(value) => setSyntheticBg(value === true)}
+              disabled={working || !!result}
+            />
+            <Label htmlFor="confirm-ai-bg" className="text-[13px] leading-relaxed">
+              {zh
+                ? "此图片包含 AI 合成背景或生成式场景元素。"
+                : "This image uses an AI-synthesized background or composite scene."}
+              <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">
+                (IPTC compositeSynthetic)
+              </span>
+            </Label>
+          </div>
         </div>
         {result ? (
           <div className="space-y-3">
@@ -102,7 +127,7 @@ export function MetadataFix({
             variant="primary"
             size="lg"
             className="w-full"
-            disabled={!confirmed || working}
+            disabled={!canWrite || working}
             onClick={async () => {
               setWorking(true);
               try {
@@ -112,8 +137,8 @@ export function MetadataFix({
                     fileName: file.name,
                     format: report.dimensions.format,
                     options: {
-                      amazonSyntheticPerformer: true,
-                      digitalSourceType: "compositeSynthetic",
+                      amazonSyntheticPerformer: syntheticPerformer,
+                      digitalSourceType: syntheticBg ? "compositeSynthetic" : undefined,
                     },
                     auditSnapshot: receiptAuditSnapshot(report),
                   }),

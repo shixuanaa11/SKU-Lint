@@ -101,7 +101,7 @@ const en = {
     interfacesBody:
       "Inspect a single shot in the browser, or bring the exact same rules to a catalog pipeline or AI agent. One shared engine, one auditable report.",
     interfacesNote:
-      "The web workbench is live today. CLI and MCP packages are in active development.",
+      "Web workbench, CLI (@skulint/cli), and MCP Server (@skulint/mcp-server) share the same @skulint/core engine.",
     exploreEngine: "Explore the core engine",
     pricingTitle: "Free checks, optional scale",
     pricingSub:
@@ -155,8 +155,8 @@ const en = {
     ],
     terminal: {
       webNote: "Live now · Zero image uploads",
-      cliNote: "CLI preview · Package in development",
-      mcpNote: "MCP configuration preview · In development",
+      cliNote: "Live in packages/cli · Node + sharp decoding",
+      mcpNote: "Live in packages/mcp-server · stdio MCP transport",
       copiedToast: "Snippet copied",
       copyErrToast: "Clipboard unavailable. Select and copy manually.",
       copyAria: "Copy code",
@@ -265,7 +265,7 @@ const zh: typeof en = {
     interfacesTitle: "一套引擎，三种形态",
     interfacesBody:
       "在浏览器里随手排查单张主图，或将同一套规则接入商品目录流水线与 AI Agent。共享核心引擎，输出一致的可审计报告。",
-    interfacesNote: "Web 工作台现已上线，CLI 与 MCP Server 正在开发中。",
+    interfacesNote: "Web 工作台、CLI 命令行（@skulint/cli）与 MCP Server（@skulint/mcp-server）均已共享同一核心引擎。",
     exploreEngine: "查看核心引擎源码",
     pricingTitle: "检测免费，按需扩展",
     pricingSub: "完整掌控本地合规检测流程；当 SKU 规模扩大时再按需启用托管能力。",
@@ -318,8 +318,8 @@ const zh: typeof en = {
     ],
     terminal: {
       webNote: "现已可用 · 零图片上传",
-      cliNote: "CLI 预览 · 命令行包开发中",
-      mcpNote: "MCP 配置预览 · 服务开发中",
+      cliNote: "现已内置于 packages/cli · Node + sharp 解码",
+      mcpNote: "现已内置于 packages/mcp-server · 标准 stdio MCP 协议",
       copiedToast: "代码已复制",
       copyErrToast: "剪贴板不可用，请手动选中复制。",
       copyAria: "复制代码",

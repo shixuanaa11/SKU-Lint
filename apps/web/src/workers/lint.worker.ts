@@ -1,4 +1,5 @@
 import {
+  computeImageEmbedding,
   lintImage,
   parseImageMetadata,
   sha256Hex,
@@ -67,6 +68,8 @@ scope.onmessage = async (event: MessageEvent<LintWorkerRequest>) => {
       batchCount,
     });
 
+    const embedding = computeImageEmbedding(imageData);
+
     bitmap.close();
 
     const heatmapBuffer = result.heatmap.data.buffer as ArrayBuffer;
@@ -80,6 +83,7 @@ scope.onmessage = async (event: MessageEvent<LintWorkerRequest>) => {
           height: result.heatmap.height,
           buffer: heatmapBuffer,
         },
+        embedding,
       },
       [heatmapBuffer],
     );

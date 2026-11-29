@@ -10,8 +10,8 @@ import { UI_COPY } from "@/lib/i18n/ui";
 
 const CODE_SNIPPETS = {
   web: '// Runs locally in a browser worker\nconst result = await worker.analyze(\n  file, ["amazon", "gmc"], "main", 1\n);\n\nconsole.log(result.report);',
-  cli: '# Planned CLI interface\nnpx skulint ./catalog/*.jpg \\\n  --platform amazon,gmc \\\n  --slot main \\\n  --report ./audit.json',
-  mcp: '{\n  "mcpServers": {\n    "skulint": {\n      "command": "npx",\n      "args": ["skulint", "mcp"]\n    }\n  }\n}',
+  cli: '# Batch-lint a product photo directory\nnode packages/cli/dist/index.js ./sku-dir \\\n  --platform amazon,tiktok_shop,gmc \\\n  --slot main \\\n  --report ./audit.json',
+  mcp: '{\n  "mcpServers": {\n    "skulint": {\n      "command": "node",\n      "args": ["packages/mcp-server/dist/index.js"]\n    }\n  }\n}',
 };
 
 export function DevTerminalTabs() {

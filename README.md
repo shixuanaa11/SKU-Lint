@@ -100,10 +100,11 @@ SKULint is under active open-source development. Here is what works today and wh
 | **AI Disclosure Metadata (L2)** | Parse & losslessly inject Amazon XMP `synthetic-performer` and IPTC `DigitalSourceType` into JPEG/PNG + SHA-256 receipts | ✅ Shipped |
 | **Marketplace Rulebook (`/rules`)** | Versioned JSON rule sets for 5 marketplaces with direct links to official policy documentation | ✅ Shipped |
 | **Bilingual UI (i18n)** | English (default) & Chinese (`中文`) interface, rule explanations, and localized diagnostics | ✅ Shipped |
-| **CLI (`npx skulint`)** | Batch-lint entire product photo directories from terminal or CI pipelines | 🚧 In Progress |
-| **MCP Server** | Allow AI coding and design agents to audit product images automatically | 🚧 In Progress |
-| **On-Device ML (L1.5)** | Browser-local face/hand detection, duplicate angle check, and crop safety | 📋 Planned |
-| **Optional BYOK Vision (L3)** | Bring your own OpenAI-compatible key to detect promotional text overlays, badges, and watermarks | 📋 Planned |
+| **CLI (`@skulint/cli`)** | Batch-lint entire product photo directories and inject XMP/IPTC metadata from terminal or CI pipelines | ✅ Shipped |
+| **MCP Server (`@skulint/mcp-server`)** | Standard stdio MCP tools (`lint_ecommerce_image`, `inject_ai_disclosure_metadata`) for AI coding & design agents | ✅ Shipped |
+| **AI Drift Diff & Batch Dedup** | Side-by-side real vs AI render CIEDE2000 color drift, structural similarity, and >90% batch duplicate detection | ✅ Shipped |
+| **Optional BYOK Vision (L3)** | Bring your own OpenAI-compatible key to detect promotional text overlays, badges, watermarks, props, and packaging text diff | ✅ Shipped |
+| **On-Device MediaPipe ML (L1.5)** | Browser-local face/hand/pose landmarker lazy-loaded via Web Worker | 📋 Planned |
 
 ---
 

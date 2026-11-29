@@ -3,12 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   analyzePixels,
   buildXmpPacket,
+  compareDriftLocal,
+  computeImageEmbedding,
   deltaE2000,
+  findDuplicatePairs,
   formatBytes,
   injectDisclosureMetadata,
   lintImage,
   parseImageMetadata,
+  parseVlmDriftPayload,
+  parseVlmPayload,
   sha256Hex,
+  vlmPayloadToIssues,
 } from "../index";
 import type { MetadataInfo, PixelSource } from "../types";
 
@@ -284,6 +290,83 @@ describe("helpers", () => {
     const hash = await sha256Hex(new TextEncoder().encode("skulint"));
     expect(hash).toHaveLength(64);
     expect(hash).toMatch(/^[0-9a-f]+$/);
+  });
+});
+
+describe("AI drift & batch duplicate detection", () => {
+  it("computes local color drift and structural similarity", () => {
+    const original = createPixels(80, 80);
+    fillRect(original, 20, 20, 40, 40, [40, 120, 200]);
+
+    const shifted = createPixels(80, 80);
+    fillRect(shifted, 20, 20, 40, 40, [200, 70, 50]);
+
+    const drift = compareDriftLocal(original, shifted);
+    expect(drift.deltaE).toBeGreaterThan(10);
+    expect(drift.colorSeverity).toBe("error");
+    expect(drift.structuralSimilarity).toBeGreaterThan(0.5);
+  });
+
+  it("flags near-duplicate images in a batch", () => {
+    const a = createPixels(64, 64);
+    fillRect(a, 12, 12, 40, 40, [30, 80, 120]);
+    const b = createPixels(64, 64);
+    fillRect(b, 12, 12, 40, 40, [32, 82, 118]);
+    const c = createPixels(64, 64);
+    fillRect(c, 4, 4, 56, 56, [220, 40, 40]);
+
+    const pairs = findDuplicatePairs([
+      { fileName: "front.jpg", embedding: computeImageEmbedding(a) },
+      { fileName: "front-copy.jpg", embedding: computeImageEmbedding(b) },
+      { fileName: "back.jpg", embedding: computeImageEmbedding(c) },
+    ]);
+
+    expect(pairs.length).toBeGreaterThanOrEqual(1);
+    expect(pairs[0]?.aName).toBe("front.jpg");
+    expect(pairs[0]?.bName).toBe("front-copy.jpg");
+    expect(pairs[0]?.similarity).toBeGreaterThan(0.95);
+  });
+});
+
+describe("L3 BYOK VLM parser & issue mapping", () => {
+  it("parses fenced JSON and maps promotional text + unincluded props", () => {
+    const raw = "```json\n" + JSON.stringify({
+      has_promotional_text: true,
+      detected_texts: ["50% OFF", "FREE SHIPPING"],
+      has_watermark_or_badge: false,
+      has_photorealistic_person_or_hand: true,
+      has_mannequin_or_hanger: false,
+      is_collage: false,
+      suspected_unincluded_props: [
+        { item: "ceramic vase", confidence: 0.84 },
+      ],
+    }) + "\n```";
+
+    const payload = parseVlmPayload(raw);
+    expect(payload.has_promotional_text).toBe(true);
+    expect(payload.detected_texts).toEqual(["50% OFF", "FREE SHIPPING"]);
+
+    const issues = vlmPayloadToIssues(payload, ["amazon", "tiktok_shop"], "main", false);
+    expect(issues.some((i) => i.ruleId === "vlm_promotional_text")).toBe(true);
+    expect(issues.some((i) => i.ruleId === "vlm_synthetic_person_xmp")).toBe(true);
+    const prop = issues.find((i) => i.requiresHumanCheck === true);
+    expect(prop?.title).toContain("ceramic vase");
+  });
+
+  it("parses drift diff payload", () => {
+    const diff = parseVlmDriftPayload(
+      JSON.stringify({
+        packaging_text_errors: [
+          { original: "250ml", generated: "250mI", severity: "error" },
+        ],
+        logo_distortion_detected: true,
+        logo_notes: "Slight warp on top serif",
+        hallucinated_or_missing_parts: ["Extra silver cap"],
+      }),
+    );
+    expect(diff.packaging_text_errors).toHaveLength(1);
+    expect(diff.logo_distortion_detected).toBe(true);
+    expect(diff.hallucinated_or_missing_parts).toEqual(["Extra silver cap"]);
   });
 });
 

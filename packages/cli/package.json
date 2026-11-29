@@ -1,0 +1,23 @@
+{
+  "name": "@skulint/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Command-line pre-flight compliance linter for e-commerce product images.",
+  "bin": {
+    "skulint": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:sharp --banner:js=\"#!/usr/bin/env node\" --outfile=dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@skulint/core": "workspace:*",
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "esbuild": "^0.25.1",
+    "typescript": "^5.9.3"
+  }
+}

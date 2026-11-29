@@ -1,20 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowDownToLine,
+  ArrowRight,
   CircleAlert,
+  CopyCheck,
   FileImage,
   Maximize2,
   Minimize2,
   Plus,
+  Sparkles,
   Upload,
 } from "lucide-react";
-import { PLATFORM_ORDER, type PlatformId, type SlotType } from "@skulint/core";
+import {
+  PLATFORM_ORDER,
+  findDuplicatePairs,
+  runByokPreFlightAudit,
+  type AuditIssue,
+  type BYOKConfig,
+  type DuplicatePair,
+  type PlatformId,
+  type SlotType,
+} from "@skulint/core";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  DEFAULT_BYOK_CONFIG,
+  isByokReady,
+  loadByokConfig,
+  resizeFileToJpegDataUrl,
+} from "@/lib/byok";
 import { LintWorkerClient, type ClientAnalysisResult } from "@/lib/lint-client";
 import { MAX_FILE_BYTES, MAX_FILES } from "@/lib/lint-worker-types";
 import { PLATFORM_META } from "@/lib/platforms";
@@ -23,14 +43,19 @@ import { useI18n } from "@/lib/i18n/provider";
 import { localizeIssue } from "@/lib/i18n/rules";
 import { UI_COPY } from "@/lib/i18n/ui";
 import { cn } from "@/lib/utils";
-import { OpticalStage } from "./optical-stage";
+import { ByokDrawer } from "./byok-drawer";
+import { DriftDiffWorkbench } from "./drift-diff";
 import { MetadataFix } from "./metadata-fix";
+import { OpticalStage } from "./optical-stage";
+import { ProModal } from "./pro-modal";
 
 const samples = [
   { name: "1", src: "/samples/specshot-rgb254.png", file: "sample-01-rgb254.png" },
   { name: "2", src: "/samples/specshot-promo.png", file: "sample-02-promo-text.png" },
   { name: "3", src: "/samples/specshot-hand.png", file: "sample-03-ai-hand.png" },
 ];
+
+type WorkbenchMode = "preflight" | "drift";
 
 function useAnimatedScore(target: number | null) {
   const [display, setDisplay] = useState<number | null>(target);
@@ -59,7 +84,6 @@ function useAnimatedScore(target: number | null) {
     };
     frameId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frameId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
   return display;
@@ -67,10 +91,12 @@ function useAnimatedScore(target: number | null) {
 
 export function HeroWorkbench() {
   const { locale } = useI18n();
+  const zh = locale === "zh";
   const copy = UI_COPY[locale].workbench;
   const copyRef = useRef(copy);
   copyRef.current = copy;
 
+  const [mode, setMode] = useState<WorkbenchMode>("preflight");
   const [file, setFile] = useState<File | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [sample, setSample] = useState<number | null>(0);
@@ -83,11 +109,29 @@ export function HeroWorkbench() {
   const [focus, setFocus] = useState(false);
   const [dragging, setDragging] = useState(false);
 
+  // BYOK L3 state
+  const [byokConfig, setByokConfig] = useState<BYOKConfig>(DEFAULT_BYOK_CONFIG);
+  const [byokOpen, setByokOpen] = useState(false);
+  const [vlmIssues, setVlmIssues] = useState<AuditIssue[]>([]);
+  const [vlmBusy, setVlmBusy] = useState(false);
+  const [humanChecked, setHumanChecked] = useState<Record<string, boolean>>({});
+
+  // Batch duplicate embeddings
+  const [embeddings, setEmbeddings] = useState<Record<string, number[]>>({});
+
+  // Pro Beta modal
+  const [proOpen, setProOpen] = useState(false);
+  const [proContext, setProContext] = useState<string | undefined>(undefined);
+
   const worker = useRef<LintWorkerClient | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const request = useRef(0);
   const loadToken = useRef(0);
+
+  useEffect(() => {
+    setByokConfig(loadByokConfig());
+  }, []);
 
   const acceptFiles = useCallback((incoming: File[]) => {
     ++loadToken.current;
@@ -107,6 +151,9 @@ export function HeroWorkbench() {
     setFiles(accepted);
     setFile(accepted[0]);
     setSample(null);
+    setVlmIssues([]);
+    setHumanChecked({});
+    setEmbeddings({});
     document.getElementById("pre-flight")?.scrollIntoView({ block: "start" });
   }, []);
 
@@ -127,6 +174,9 @@ export function HeroWorkbench() {
       setFile(next);
       setFiles([next]);
       setOverlays(["heatmap"]);
+      setVlmIssues([]);
+      setHumanChecked({});
+      setEmbeddings({});
     } catch (cause) {
       if (token === loadToken.current) {
         setBusy(false);
@@ -157,12 +207,18 @@ export function HeroWorkbench() {
     setBusy(true);
     setResult(null);
     setError("");
+    setVlmIssues([]);
+    setHumanChecked({});
     void worker.current
       .analyze(file, platforms, slot, files.length)
       .then((value) => {
         if (token === request.current) {
           setResult(value);
           setBusy(false);
+          setEmbeddings((prev) => ({
+            ...prev,
+            [`${file.name}:${file.size}`]: value.embedding,
+          }));
         }
       })
       .catch((cause) => {
@@ -176,10 +232,50 @@ export function HeroWorkbench() {
     };
   }, [file, platforms, slot, files.length]);
 
+  // Background embedding scan for remaining batch files when >=2 files are loaded
+  useEffect(() => {
+    if (files.length < 2 || !worker.current) return;
+    let cancelled = false;
+    const client = worker.current;
+    void (async () => {
+      for (const item of files) {
+        if (cancelled) return;
+        const key = `${item.name}:${item.size}`;
+        if (embeddings[key]) continue;
+        try {
+          const res = await client.analyze(item, platforms, slot, files.length);
+          if (!cancelled) {
+            setEmbeddings((prev) =>
+              prev[key] ? prev : { ...prev, [key]: res.embedding },
+            );
+          }
+        } catch {
+          /* Ignore individual batch scan errors */
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [files]);
+
+  const duplicatePairs: DuplicatePair[] = useMemo(() => {
+    if (files.length < 2) return [];
+    const entries = files
+      .map((item) => {
+        const vec = embeddings[`${item.name}:${item.size}`];
+        return vec ? { fileName: item.name, embedding: vec } : null;
+      })
+      .filter((entry): entry is { fileName: string; embedding: number[] } => entry !== null);
+    if (entries.length < 2) return [];
+    return findDuplicatePairs(entries, 0.9);
+  }, [files, embeddings]);
+
   useEffect(() => {
     let depth = 0;
     const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files");
     const enter = (event: DragEvent) => {
+      if (mode !== "preflight") return;
       if (hasFiles(event)) {
         event.preventDefault();
         depth++;
@@ -187,6 +283,7 @@ export function HeroWorkbench() {
       }
     };
     const over = (event: DragEvent) => {
+      if (mode !== "preflight") return;
       if (hasFiles(event)) {
         event.preventDefault();
         if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
@@ -198,6 +295,7 @@ export function HeroWorkbench() {
       if (!depth) setDragging(false);
     };
     const drop = (event: DragEvent) => {
+      if (mode !== "preflight") return;
       if (!hasFiles(event)) return;
       event.preventDefault();
       depth = 0;
@@ -222,7 +320,7 @@ export function HeroWorkbench() {
       window.removeEventListener("blur", reset);
       window.removeEventListener("dragend", reset);
     };
-  }, [acceptFiles]);
+  }, [acceptFiles, mode]);
 
   useEffect(() => {
     const fullscreen = () => setFocus(document.fullscreenElement === frame.current);
@@ -240,14 +338,55 @@ export function HeroWorkbench() {
     }
   };
 
+  const handleRunVlmAudit = async () => {
+    if (!file || !result) return;
+    if (!isByokReady(byokConfig)) {
+      setByokOpen(true);
+      toast.info(
+        zh ? "请先配置 BYOK 视觉模型 API Key" : "Configure your BYOK vision API key first",
+      );
+      return;
+    }
+    setVlmBusy(true);
+    try {
+      const dataUrl = await resizeFileToJpegDataUrl(file, 1024, 0.8);
+      const { issues: semanticIssues } = await runByokPreFlightAudit(
+        byokConfig,
+        dataUrl,
+        platforms,
+        slot,
+        result.report.metadata.hasAmazonSyntheticXmp,
+      );
+      setVlmIssues(semanticIssues);
+      if (semanticIssues.length === 0) {
+        toast.success(
+          zh ? "L3 语义审计通过：未发现违规文字、水印或拼图" : "L3 semantic audit passed: no text, watermarks, or collages detected",
+        );
+      } else {
+        toast.info(
+          zh
+            ? `L3 语义审计发现 ${semanticIssues.length} 项提示`
+            : `L3 semantic audit flagged ${semanticIssues.length} item(s)`,
+        );
+      }
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "L3 VLM audit failed");
+    } finally {
+      setVlmBusy(false);
+    }
+  };
+
   const report = result?.report ?? null;
   const animatedScore = useAnimatedScore(report?.score ?? null);
-  const issues = report?.issues.filter((issue) => issue.severity !== "pass") ?? [];
+  const allIssues = [
+    ...(report?.issues.filter((issue) => issue.severity !== "pass") ?? []),
+    ...vlmIssues,
+  ];
   const displayIssues = Array.from(
-    new Map(issues.map((issue) => [issue.ruleId, issue])).values(),
+    new Map(allIssues.map((issue) => [issue.ruleId, issue])).values(),
   );
-  const errorCount = issues.filter((issue) => issue.severity === "error").length;
-  const warningCount = issues.filter((issue) => issue.severity === "warning").length;
+  const errorCount = allIssues.filter((issue) => issue.severity === "error").length;
+  const warningCount = allIssues.filter((issue) => issue.severity === "warning").length;
 
   return (
     <section
@@ -268,228 +407,455 @@ export function HeroWorkbench() {
         }}
       />
 
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <h1 className="text-[26px] font-medium leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[28px]">
-            {copy.title}
-          </h1>
-
-          <div
-            role="group"
-            aria-label={copy.marketplacesAria}
-            className="flex flex-wrap items-center gap-1"
-          >
-            {PLATFORM_ORDER.map((id) => {
-              const active = platforms.includes(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => togglePlatform(id)}
-                  className={cn(
-                    "h-8 rounded-full px-3 text-[13px] transition-colors duration-150",
-                    active
-                      ? "bg-accent font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-[var(--hover-fill)] hover:text-foreground",
-                  )}
-                >
-                  {id === "gmc" ? "GMC" : PLATFORM_META[id].label}
-                </button>
-              );
-            })}
-          </div>
+      {/* Mode switcher & top bar */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label={zh ? "工作台模式" : "Workbench mode"}
+          className="inline-flex items-center rounded-full bg-secondary p-1 text-[13px]"
+        >
+          {(
+            [
+              ["preflight", zh ? "01 合规预检" : "01 Pre-Flight"],
+              ["drift", zh ? "02 AI 生图防漂移" : "02 AI Drift Diff"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              role="tab"
+              type="button"
+              aria-selected={mode === id}
+              onClick={() => setMode(id)}
+              className={cn(
+                "h-8 rounded-full px-4 transition-all duration-150",
+                mode === id
+                  ? "bg-card font-medium text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            role="group"
-            aria-label={copy.slotAria}
-            className="inline-flex items-center rounded-full bg-secondary p-0.5 text-[13px]"
-          >
-            {(
-              [
-                ["main", copy.slotMain],
-                ["secondary", copy.slotSecondary],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={slot === value}
-                onClick={() => setSlot(value)}
-                className={cn(
-                  "h-7 rounded-full px-3 transition-all duration-150",
-                  slot === value
-                    ? "bg-card font-medium text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="hidden items-center gap-1 text-[13px] text-muted-foreground sm:flex">
-            <span className="mr-1">{copy.sampleLabel}</span>
-            {samples.map((item, index) => (
-              <button
-                key={item.name}
-                type="button"
-                aria-label={copy.samples[index]}
-                aria-pressed={sample === index}
-                onClick={() => void loadSample(index)}
-                className={cn(
-                  "h-7 w-7 rounded-full text-[13px] transition-colors",
-                  sample === index
-                    ? "bg-accent font-medium text-foreground"
-                    : "hover:bg-[var(--hover-fill)] hover:text-foreground",
-                )}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => input.current?.click()}
-            className="h-8 rounded-full px-4"
-          >
-            <Upload size={14} />
-            {copy.upload}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={focus ? copy.focusExit : copy.focusEnter}
-            onClick={async () => {
-              try {
-                if (document.fullscreenElement) await document.exitFullscreen();
-                else if (frame.current?.requestFullscreen) {
-                  await frame.current.requestFullscreen();
-                } else {
-                  toast.info(copy.fullscreenUnavailable);
+        <div className="flex items-center gap-2">
+          <ByokDrawer
+            config={byokConfig}
+            onChange={setByokConfig}
+            open={byokOpen}
+            onOpenChange={setByokOpen}
+          />
+          {mode === "preflight" && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={focus ? copy.focusExit : copy.focusEnter}
+              onClick={async () => {
+                try {
+                  if (document.fullscreenElement) await document.exitFullscreen();
+                  else if (frame.current?.requestFullscreen) {
+                    await frame.current.requestFullscreen();
+                  } else {
+                    toast.info(copy.fullscreenUnavailable);
+                  }
+                } catch {
+                  toast.error(copy.fullscreenFailed);
                 }
-              } catch {
-                toast.error(copy.fullscreenFailed);
-              }
-            }}
-          >
-            {focus ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </Button>
+              }}
+            >
+              {focus ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="workbench-split">
-        <div className="min-w-0 space-y-3">
-          <OpticalStage
-            file={file}
-            report={report}
-            heatmap={result?.heatmap ?? null}
-            overlays={overlays}
-            onOverlays={setOverlays}
-            busy={busy}
-          />
+      {mode === "drift" ? (
+        <DriftDiffWorkbench
+          byokConfig={byokConfig}
+          onOpenByok={() => setByokOpen(true)}
+        />
+      ) : (
+        <>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <h1 className="text-[26px] font-medium leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[28px]">
+                {copy.title}
+              </h1>
 
-          {files.length > 1 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {files.map((item, index) => (
-                <button
-                  key={`${item.name}-${index}`}
-                  type="button"
-                  onClick={() => {
-                    setFile(item);
-                    setSample(null);
-                  }}
-                  className={cn(
-                    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors",
-                    item === file
-                      ? "bg-primary font-medium text-primary-foreground"
-                      : "bg-secondary text-ink-secondary hover:bg-accent hover:text-foreground",
-                  )}
-                >
-                  <FileImage size={13} />
-                  <span className="max-w-36 truncate">{item.name}</span>
-                </button>
-              ))}
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => input.current?.click()}
-                className="shrink-0 rounded-full"
+              <div
+                role="group"
+                aria-label={copy.marketplacesAria}
+                className="flex flex-wrap items-center gap-1"
               >
-                <Plus size={13} /> {copy.add}
+                {PLATFORM_ORDER.map((id) => {
+                  const active = platforms.includes(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => togglePlatform(id)}
+                      className={cn(
+                        "h-8 rounded-full px-3 text-[13px] transition-colors duration-150",
+                        active
+                          ? "bg-accent font-medium text-foreground"
+                          : "text-muted-foreground hover:bg-[var(--hover-fill)] hover:text-foreground",
+                      )}
+                    >
+                      {id === "gmc" ? "GMC" : PLATFORM_META[id].label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                role="group"
+                aria-label={copy.slotAria}
+                className="inline-flex items-center rounded-full bg-secondary p-0.5 text-[13px]"
+              >
+                {(
+                  [
+                    ["main", copy.slotMain],
+                    ["secondary", copy.slotSecondary],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={slot === value}
+                    onClick={() => setSlot(value)}
+                    className={cn(
+                      "h-7 rounded-full px-3 transition-all duration-150",
+                      slot === value
+                        ? "bg-card font-medium text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="hidden items-center gap-1 text-[13px] text-muted-foreground sm:flex">
+                <span className="mr-1">{copy.sampleLabel}</span>
+                {samples.map((item, index) => (
+                  <button
+                    key={item.name}
+                    type="button"
+                    aria-label={copy.samples[index]}
+                    aria-pressed={sample === index}
+                    onClick={() => void loadSample(index)}
+                    className={cn(
+                      "h-7 w-7 rounded-full text-[13px] transition-colors",
+                      sample === index
+                        ? "bg-accent font-medium text-foreground"
+                        : "hover:bg-[var(--hover-fill)] hover:text-foreground",
+                    )}
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => input.current?.click()}
+                className="h-8 rounded-full px-4"
+              >
+                <Upload size={14} />
+                {copy.upload}
+              </Button>
+            </div>
+          </div>
+
+          {files.length >= 5 && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/70 px-4 py-3 text-[13px]">
+              <span className="text-foreground">
+                {zh
+                  ? `已载入 ${files.length} 张商品图 · 拥有 50+ SKU？预约 Shopify 店铺一键全量合规巡检。`
+                  : `${files.length} images loaded · Managing 50+ SKUs? Join the early-bird list for Shopify full-catalog compliance scans.`}
+              </span>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => {
+                  setProContext(`batch-banner-${files.length}-images`);
+                  setProOpen(true);
+                }}
+              >
+                {zh ? "了解 Pro 批量巡检" : "Explore Pro Batch"}
+                <ArrowRight size={12} />
               </Button>
             </div>
           )}
 
-          <div className="flex items-center justify-between px-1 text-[12px] text-muted-foreground">
-            <span className="truncate">{file ? file.name : copy.loadingSample}</span>
-            <span className="shrink-0">{copy.localPrivacy}</span>
-          </div>
-        </div>
+          <div className="workbench-split">
+            <div className="min-w-0 space-y-3">
+              <OpticalStage
+                file={file}
+                report={report}
+                heatmap={result?.heatmap ?? null}
+                overlays={overlays}
+                onOverlays={setOverlays}
+                busy={busy}
+              />
 
-        <aside
-          className="flex min-w-0 flex-col lg:min-h-[440px]"
-          aria-label={copy.title}
-          aria-busy={busy}
-        >
-          <div className="border-b border-border pb-5" aria-live="polite">
-            <div className="flex items-baseline gap-2">
-              <span
-                className="tnum text-[44px] font-medium leading-none tracking-[-0.04em] text-foreground"
-                aria-label={`Score ${report?.score ?? "pending"}`}
-              >
-                {busy ? "—" : (animatedScore ?? "—")}
-              </span>
-              <span className="text-[18px] font-normal text-muted-foreground">/ 100</span>
+              {files.length > 1 && (
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  {files.map((item, index) => (
+                    <button
+                      key={`${item.name}-${index}`}
+                      type="button"
+                      onClick={() => {
+                        setFile(item);
+                        setSample(null);
+                      }}
+                      className={cn(
+                        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors",
+                        item === file
+                          ? "bg-primary font-medium text-primary-foreground"
+                          : "bg-secondary text-ink-secondary hover:bg-accent hover:text-foreground",
+                      )}
+                    >
+                      <FileImage size={13} />
+                      <span className="max-w-36 truncate">{item.name}</span>
+                    </button>
+                  ))}
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => input.current?.click()}
+                    className="shrink-0 rounded-full"
+                  >
+                    <Plus size={13} /> {copy.add}
+                  </Button>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between px-1 text-[12px] text-muted-foreground">
+                <span className="truncate">{file ? file.name : copy.loadingSample}</span>
+                <span className="shrink-0">{copy.localPrivacy}</span>
+              </div>
             </div>
-            <p className="mt-2.5 text-[14px] text-ink-secondary">
-              {busy
-                ? copy.analyzing
-                : report
-                  ? copy.summary(errorCount, warningCount, report.passedRules)
-                  : copy.uploadPrompt}
-            </p>
-          </div>
 
-          <div className="flex-1 divide-y divide-border">
-            {error && (
-              <div role="alert" className="py-5">
-                <p className="flex items-center gap-2 text-[14px] font-medium text-error">
-                  <CircleAlert size={16} /> {copy.analysisFailed}
+            <aside
+              className="flex min-w-0 flex-col lg:min-h-[440px]"
+              aria-label={copy.title}
+              aria-busy={busy}
+            >
+              <div className="border-b border-border pb-5" aria-live="polite">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      className="tnum text-[44px] font-medium leading-none tracking-[-0.04em] text-foreground"
+                      aria-label={`Score ${report?.score ?? "pending"}`}
+                    >
+                      {busy ? "—" : (animatedScore ?? "—")}
+                    </span>
+                    <span className="text-[18px] font-normal text-muted-foreground">/ 100</span>
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    disabled={!report || busy || vlmBusy}
+                    onClick={() => void handleRunVlmAudit()}
+                    className="rounded-full"
+                  >
+                    <Sparkles size={12} />
+                    {vlmBusy
+                      ? zh
+                        ? "L3 审计中…"
+                        : "Auditing…"
+                      : zh
+                        ? "L3 AI 语义审计"
+                        : "Run L3 AI Audit"}
+                  </Button>
+                </div>
+                <p className="mt-2.5 text-[14px] text-ink-secondary">
+                  {busy
+                    ? copy.analyzing
+                    : report
+                      ? copy.summary(errorCount, warningCount, report.passedRules)
+                      : copy.uploadPrompt}
                 </p>
-                <p className="mt-1.5 text-[13px] text-ink-secondary">{error}</p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="mt-3 rounded-full"
-                  onClick={() => input.current?.click()}
-                >
-                  {copy.chooseAnother}
-                </Button>
               </div>
-            )}
 
-            {busy && (
-              <div role="status" className="space-y-4 py-6">
-                <div className="h-4 w-2/3 animate-pulse rounded-md bg-secondary" />
-                <div className="h-3.5 w-full animate-pulse rounded-md bg-secondary" />
-                <div className="h-3.5 w-1/2 animate-pulse rounded-md bg-secondary" />
-              </div>
-            )}
+              <div className="flex-1 divide-y divide-border">
+                {error && (
+                  <div role="alert" className="py-5">
+                    <p className="flex items-center gap-2 text-[14px] font-medium text-error">
+                      <CircleAlert size={16} /> {copy.analysisFailed}
+                    </p>
+                    <p className="mt-1.5 text-[13px] text-ink-secondary">{error}</p>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="mt-3 rounded-full"
+                      onClick={() => input.current?.click()}
+                    >
+                      {copy.chooseAnother}
+                    </Button>
+                  </div>
+                )}
 
-            {report &&
-              displayIssues.map((issue, idx) => {
-                const localized = localizeIssue(locale, issue);
-                return (
+                {busy && (
+                  <div role="status" className="space-y-4 py-6">
+                    <div className="h-4 w-2/3 animate-pulse rounded-md bg-secondary" />
+                    <div className="h-3.5 w-full animate-pulse rounded-md bg-secondary" />
+                    <div className="h-3.5 w-1/2 animate-pulse rounded-md bg-secondary" />
+                  </div>
+                )}
+
+                {duplicatePairs.length > 0 && (
+                  <div className="py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full bg-warning"
+                        />
+                        <h3 className="flex items-center gap-1.5 text-[14px] font-medium text-foreground">
+                          <CopyCheck size={14} />
+                          {zh ? "批量套图疑似重复角度 (>90%)" : "Near-duplicate SKU images (>90%)"}
+                        </h3>
+                      </div>
+                      <span className="shrink-0 text-[12px] text-muted-foreground">
+                        TikTok
+                      </span>
+                    </div>
+                    <ul className="mt-2 space-y-1 pl-[18px] font-mono text-[12px] text-ink-secondary">
+                      {duplicatePairs.slice(0, 3).map((pair, idx) => (
+                        <li key={idx}>
+                          {pair.aName} ↔ {pair.bName} ({(pair.similarity * 100).toFixed(1)}%)
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {report &&
+                  displayIssues.map((issue, idx) => {
+                    const localized = localizeIssue(locale, issue);
+                    const checked = Boolean(humanChecked[issue.ruleId]);
+                    return (
+                      <div
+                        key={issue.ruleId}
+                        className="animate-fade-up py-4"
+                        style={{ animationDelay: `${idx * 45}ms` }}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "h-2 w-2 shrink-0 rounded-full",
+                                checked
+                                  ? "bg-success"
+                                  : issue.severity === "error"
+                                    ? "bg-error"
+                                    : "bg-warning",
+                              )}
+                            />
+                            <h3 className="text-[14px] font-medium text-foreground">
+                              {localized.title}
+                            </h3>
+                          </div>
+                          <span className="shrink-0 text-[12px] text-muted-foreground">
+                            {issue.layer === "L3_BYOK_VLM"
+                              ? "L3 AI"
+                              : PLATFORM_META[issue.platform].short}
+                          </span>
+                        </div>
+
+                        <p className="mt-1.5 pl-[18px] text-[13px] leading-relaxed text-ink-secondary">
+                          {localized.message}
+                        </p>
+
+                        {issue.requiresHumanCheck && (
+                          <div className="mt-2.5 flex items-center gap-2 pl-[18px]">
+                            <Checkbox
+                              id={`hitl-${issue.ruleId}`}
+                              checked={checked}
+                              onCheckedChange={(val) =>
+                                setHumanChecked((prev) => ({
+                                  ...prev,
+                                  [issue.ruleId]: val === true,
+                                }))
+                              }
+                            />
+                            <Label
+                              htmlFor={`hitl-${issue.ruleId}`}
+                              className="text-[12px] text-muted-foreground"
+                            >
+                              {zh
+                                ? "已人工复核确认（该道具随商品附带或已移除）"
+                                : "Verified by human reviewer (included in SKU or removed)"}
+                            </Label>
+                          </div>
+                        )}
+
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pl-[18px]">
+                          {localized.measured !== undefined ? (
+                            <span className="font-mono text-[12px] text-muted-foreground">
+                              {String(localized.measured)}
+                              {localized.expected !== undefined
+                                ? ` → ${String(localized.expected)}`
+                                : ""}
+                            </span>
+                          ) : (
+                            <span className="font-mono text-[12px] text-muted-foreground">
+                              {issue.ruleId}
+                            </span>
+                          )}
+
+                          <div className="flex items-center gap-1.5">
+                            {issue.overlayType && (
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() =>
+                                  setOverlays([
+                                    issue.overlayType === "bbox_fill"
+                                      ? "fill"
+                                      : issue.overlayType === "safe_margin"
+                                        ? "margin"
+                                        : "heatmap",
+                                  ])
+                                }
+                              >
+                                {copy.highlight}
+                              </Button>
+                            )}
+
+                            {issue.severity === "error" &&
+                              issue.fixAction?.type === "commercial_autofix_cta" && (
+                                <Button
+                                  variant="ghost"
+                                  size="xs"
+                                  className="text-foreground"
+                                  onClick={() => {
+                                    setProContext(`autofix-${issue.ruleId}`);
+                                    setProOpen(true);
+                                  }}
+                                >
+                                  {zh ? "AI 一键修复" : "Auto-Fix with AI"}
+                                  <ArrowRight size={11} />
+                                </Button>
+                              )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                {report && (
                   <div
-                    key={issue.ruleId}
                     className="animate-fade-up py-4"
-                    style={{ animationDelay: `${idx * 45}ms` }}
+                    style={{ animationDelay: `${displayIssues.length * 45}ms` }}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5">
@@ -497,137 +863,87 @@ export function HeroWorkbench() {
                           aria-hidden="true"
                           className={cn(
                             "h-2 w-2 shrink-0 rounded-full",
-                            issue.severity === "error" ? "bg-error" : "bg-warning",
+                            report.metadata.hasAmazonSyntheticXmp
+                              ? "bg-success"
+                              : "bg-warning",
                           )}
                         />
                         <h3 className="text-[14px] font-medium text-foreground">
-                          {localized.title}
+                          {copy.aiDisclosureTitle}
                         </h3>
                       </div>
                       <span className="shrink-0 text-[12px] text-muted-foreground">
-                        {PLATFORM_META[issue.platform].short}
+                        XMP / IPTC
                       </span>
                     </div>
-
                     <p className="mt-1.5 pl-[18px] text-[13px] leading-relaxed text-ink-secondary">
-                      {localized.message}
+                      {report.metadata.hasAmazonSyntheticXmp ? copy.aiPresent : copy.aiMissing}
                     </p>
+                    {file && (
+                      <div className="mt-3 pl-[18px]">
+                        <MetadataFix
+                          key={file.name + report.sha256}
+                          file={file}
+                          report={report}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
 
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pl-[18px]">
-                      {localized.measured !== undefined ? (
-                        <span className="font-mono text-[12px] text-muted-foreground">
-                          {String(localized.measured)}
-                          {localized.expected !== undefined
-                            ? ` → ${String(localized.expected)}`
-                            : ""}
-                        </span>
-                      ) : (
-                        <span className="font-mono text-[12px] text-muted-foreground">
-                          {issue.ruleId}
-                        </span>
-                      )}
-
-                      {issue.overlayType && (
-                        <Button
-                          variant="secondary"
-                          size="xs"
-                          onClick={() =>
-                            setOverlays([
-                              issue.overlayType === "bbox_fill" ? "fill" : "heatmap",
-                            ])
-                          }
-                        >
-                          {copy.highlight}
-                        </Button>
-                      )}
+                {report && (
+                  <div className="flex items-center justify-between gap-3 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full bg-success"
+                      />
+                      <span className="text-[14px] font-medium text-foreground">
+                        {copy.resolutionTitle}
+                      </span>
                     </div>
-                  </div>
-                );
-              })}
-
-            {report && (
-              <div
-                className="animate-fade-up py-4"
-                style={{ animationDelay: `${displayIssues.length * 45}ms` }}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "h-2 w-2 shrink-0 rounded-full",
-                        report.metadata.hasAmazonSyntheticXmp
-                          ? "bg-success"
-                          : "bg-warning",
-                      )}
-                    />
-                    <h3 className="text-[14px] font-medium text-foreground">
-                      {copy.aiDisclosureTitle}
-                    </h3>
-                  </div>
-                  <span className="shrink-0 text-[12px] text-muted-foreground">
-                    XMP / IPTC
-                  </span>
-                </div>
-                <p className="mt-1.5 pl-[18px] text-[13px] leading-relaxed text-ink-secondary">
-                  {report.metadata.hasAmazonSyntheticXmp ? copy.aiPresent : copy.aiMissing}
-                </p>
-                {file && (
-                  <div className="mt-3 pl-[18px]">
-                    <MetadataFix
-                      key={file.name + report.sha256}
-                      file={file}
-                      report={report}
-                    />
+                    <span className="font-mono text-[12px] text-muted-foreground">
+                      {report.dimensions.width} × {report.dimensions.height} ·{" "}
+                      {report.dimensions.format.toUpperCase()}
+                    </span>
                   </div>
                 )}
               </div>
-            )}
 
-            {report && (
-              <div className="flex items-center justify-between gap-3 py-4">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full bg-success"
-                  />
-                  <span className="text-[14px] font-medium text-foreground">
-                    {copy.resolutionTitle}
-                  </span>
-                </div>
-                <span className="font-mono text-[12px] text-muted-foreground">
-                  {report.dimensions.width} × {report.dimensions.height} ·{" "}
-                  {report.dimensions.format.toUpperCase()}
-                </span>
+              <div className="pt-5">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  disabled={!report || busy}
+                  className="w-full"
+                  onClick={() => {
+                    if (report) {
+                      const fullReport = {
+                        ...report,
+                        issues: [...report.issues, ...vlmIssues],
+                        duplicatePairs,
+                      };
+                      downloadText(
+                        JSON.stringify(fullReport, null, 2),
+                        `${stemOf(report.fileName)}.audit.json`,
+                      );
+                      toast.success(copy.exportedToast);
+                    }
+                  }}
+                >
+                  <ArrowDownToLine size={15} />
+                  {copy.exportReport}
+                </Button>
+                <p className="mt-2.5 text-center text-[12px] text-muted-foreground">
+                  {copy.disclaimer}
+                </p>
               </div>
-            )}
+            </aside>
           </div>
+        </>
+      )}
 
-          <div className="pt-5">
-            <Button
-              variant="primary"
-              size="lg"
-              disabled={!report || busy}
-              className="w-full"
-              onClick={() => {
-                if (report) {
-                  downloadText(
-                    JSON.stringify(report, null, 2),
-                    `${stemOf(report.fileName)}.audit.json`,
-                  );
-                  toast.success(copy.exportedToast);
-                }
-              }}
-            >
-              <ArrowDownToLine size={15} />
-              {copy.exportReport}
-            </Button>
-            <p className="mt-2.5 text-center text-[12px] text-muted-foreground">
-              {copy.disclaimer}
-            </p>
-          </div>
-        </aside>
-      </div>
+      <ProModal open={proOpen} onOpenChange={setProOpen} contextNote={proContext} />
 
       {dragging &&
         createPortal(
