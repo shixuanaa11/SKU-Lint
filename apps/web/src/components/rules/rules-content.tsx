@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/provider";
 import { platformNotes, rulePolicyText, ruleTitle } from "@/lib/i18n/rules";
 import { PLATFORM_META } from "@/lib/platforms";
+import { PlatformIcon } from "@/components/brand/platform-icon";
 
 export function RulesContent() {
   const { t, locale } = useI18n();
@@ -59,7 +60,10 @@ export function RulesContent() {
                       href={`#${platform}`}
                       className="flex items-center justify-between rounded-lg px-3 py-2 text-[13px] text-ink-secondary transition-colors hover:bg-[var(--hover-fill)] hover:text-foreground"
                     >
-                      <span>{PLATFORM_META[platform].label}</span>
+                      <span className="inline-flex items-center gap-2">
+                        <PlatformIcon platform={platform} size={15} />
+                        <span>{PLATFORM_META[platform].label}</span>
+                      </span>
                       <span className="font-mono text-[12px] text-muted-foreground">
                         {RULE_SETS[platform].rules.length}
                       </span>
@@ -94,6 +98,15 @@ export function RulesContent() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-3">
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
+                          style={{
+                            backgroundColor: PLATFORM_META[platform].tintBg,
+                            borderColor: PLATFORM_META[platform].tintBorder,
+                          }}
+                        >
+                          <PlatformIcon platform={platform} size={18} />
+                        </span>
                         <h2 className="text-[22px] font-medium tracking-[-0.02em] text-foreground">
                           {set.label}
                         </h2>

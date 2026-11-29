@@ -8,11 +8,14 @@ import {
   CircleAlert,
   CopyCheck,
   FileImage,
+  Link2,
+  Loader2,
   Maximize2,
   Minimize2,
   Plus,
   Sparkles,
   Upload,
+  Wand2,
 } from "lucide-react";
 import {
   PLATFORM_ORDER,
@@ -31,6 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   DEFAULT_BYOK_CONFIG,
+  createCorsResilientFetch,
   isByokReady,
   loadByokConfig,
   resizeFileToJpegDataUrl,
@@ -38,7 +42,8 @@ import {
 import { LintWorkerClient, type ClientAnalysisResult } from "@/lib/lint-client";
 import { MAX_FILE_BYTES, MAX_FILES } from "@/lib/lint-worker-types";
 import { PLATFORM_META } from "@/lib/platforms";
-import { downloadText, stemOf } from "@/lib/download";
+import { PlatformIcon } from "@/components/brand/platform-icon";
+import { downloadBlob, downloadText, stemOf } from "@/lib/download";
 import { useI18n } from "@/lib/i18n/provider";
 import { localizeIssue } from "@/lib/i18n/rules";
 import { UI_COPY } from "@/lib/i18n/ui";
@@ -115,6 +120,12 @@ export function HeroWorkbench() {
   const [vlmIssues, setVlmIssues] = useState<AuditIssue[]>([]);
   const [vlmBusy, setVlmBusy] = useState(false);
   const [humanChecked, setHumanChecked] = useState<Record<string, boolean>>({});
+
+  // Local Next.js backend Auto-Fix & URL fetch state
+  const [fixBusy, setFixBusy] = useState(false);
+  const [urlBarOpen, setUrlBarOpen] = useState(false);
+  const [urlInput, setUrlInput] = useState("");
+  const [urlBusy, setUrlBusy] = useState(false);
 
   // Batch duplicate embeddings
   const [embeddings, setEmbeddings] = useState<Record<string, number[]>>({});
@@ -356,6 +367,7 @@ export function HeroWorkbench() {
         platforms,
         slot,
         result.report.metadata.hasAmazonSyntheticXmp,
+        createCorsResilientFetch(byokConfig.apiKey),
       );
       setVlmIssues(semanticIssues);
       if (semanticIssues.length === 0) {
@@ -373,6 +385,78 @@ export function HeroWorkbench() {
       toast.error(cause instanceof Error ? cause.message : "L3 VLM audit failed");
     } finally {
       setVlmBusy(false);
+    }
+  };
+
+  const handleAutoFix = async () => {
+    if (!file || fixBusy) return;
+    setFixBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("platforms", platforms.join(","));
+      form.append("format", "png");
+
+      const response = await fetch("/api/fix", {
+        method: "POST",
+        body: form,
+      });
+
+      if (!response.ok) {
+        const err = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || (zh ? "一键修复失败" : "Auto-fix failed"));
+      }
+
+      const beforeScore = response.headers.get("X-SKULint-Before-Score");
+      const afterScore = response.headers.get("X-SKULint-After-Score");
+      const blob = await response.blob();
+      const fixedName = `${stemOf(file.name)}.skulint-fixed.png`;
+      const fixedFile = new File([blob], fixedName, { type: "image/png" });
+
+      setFile(fixedFile);
+      setFiles((prev) => (prev.length <= 1 ? [fixedFile] : [fixedFile, ...prev.filter((f) => f !== file)]));
+      setSample(null);
+      setVlmIssues([]);
+      setHumanChecked({});
+      downloadBlob(blob, fixedName, "image/png");
+
+      toast.success(
+        zh
+          ? `合规修复完成并已下载${beforeScore && afterScore ? `（${beforeScore} → ${afterScore} 分）` : ""}`
+          : `Fixed image ready & downloaded${beforeScore && afterScore ? ` (score ${beforeScore} → ${afterScore})` : ""}`,
+      );
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : zh ? "一键修复失败" : "Auto-fix failed");
+    } finally {
+      setFixBusy(false);
+    }
+  };
+
+  const handleFetchUrl = async () => {
+    const trimmed = urlInput.trim();
+    if (!trimmed || urlBusy) return;
+    setUrlBusy(true);
+    try {
+      const response = await fetch("/api/fetch-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      if (!response.ok) {
+        const err = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || (zh ? "图片拉取失败" : "Failed to fetch image"));
+      }
+      const blob = await response.blob();
+      const fileName = response.headers.get("X-SKULint-File-Name") || "remote-product.png";
+      const fetchedFile = new File([blob], fileName, { type: blob.type || "image/png" });
+      acceptFiles([fetchedFile]);
+      setUrlInput("");
+      setUrlBarOpen(false);
+      toast.success(zh ? `已加载远程图片：${fileName}` : `Loaded remote image: ${fileName}`);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : zh ? "图片拉取失败" : "Failed to fetch image");
+    } finally {
+      setUrlBusy(false);
     }
   };
 
@@ -485,24 +569,38 @@ export function HeroWorkbench() {
               <div
                 role="group"
                 aria-label={copy.marketplacesAria}
-                className="flex flex-wrap items-center gap-1"
+                className="flex flex-wrap items-center gap-1.5"
               >
                 {PLATFORM_ORDER.map((id) => {
                   const active = platforms.includes(id);
+                  const meta = PLATFORM_META[id];
                   return (
                     <button
                       key={id}
                       type="button"
                       aria-pressed={active}
                       onClick={() => togglePlatform(id)}
-                      className={cn(
-                        "h-8 rounded-full px-3 text-[13px] transition-colors duration-150",
+                      style={
                         active
-                          ? "bg-accent font-medium text-foreground"
-                          : "text-muted-foreground hover:bg-[var(--hover-fill)] hover:text-foreground",
+                          ? {
+                              backgroundColor: meta.tintBg,
+                              borderColor: meta.tintBorder,
+                            }
+                          : undefined
+                      }
+                      className={cn(
+                        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-all duration-150",
+                        active
+                          ? "font-medium text-foreground"
+                          : "border-transparent text-muted-foreground hover:bg-[var(--hover-fill)] hover:text-foreground",
                       )}
                     >
-                      {id === "gmc" ? "GMC" : PLATFORM_META[id].label}
+                      <PlatformIcon
+                        platform={id}
+                        size={14}
+                        className={cn("transition-opacity", active ? "opacity-100" : "opacity-65")}
+                      />
+                      <span>{id === "gmc" ? "GMC" : meta.label}</span>
                     </button>
                   );
                 })}
@@ -560,6 +658,16 @@ export function HeroWorkbench() {
               </div>
 
               <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setUrlBarOpen((prev) => !prev)}
+                className="h-8 rounded-full px-3"
+              >
+                <Link2 size={14} />
+                {zh ? "链接" : "URL"}
+              </Button>
+
+              <Button
                 variant="primary"
                 size="sm"
                 onClick={() => input.current?.click()}
@@ -570,6 +678,39 @@ export function HeroWorkbench() {
               </Button>
             </div>
           </div>
+
+          {urlBarOpen && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleFetchUrl();
+              }}
+              className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-secondary/60 p-2.5"
+            >
+              <Input
+                type="url"
+                value={urlInput}
+                onChange={(event) => setUrlInput(event.target.value)}
+                placeholder={
+                  zh
+                    ? "粘贴商品图片链接（如 https://cdn.shopify.com/.../sku.jpg）"
+                    : "Paste a product image URL (e.g. https://cdn.shopify.com/.../sku.jpg)"
+                }
+                className="h-9 flex-1 bg-background text-[13px]"
+                required
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={urlBusy || !urlInput.trim()}
+                className="h-9 rounded-full px-4"
+              >
+                {urlBusy ? <Loader2 size={14} className="animate-spin" /> : <Link2 size={14} />}
+                {urlBusy ? (zh ? "拉取中…" : "Fetching…") : zh ? "拉取并检测" : "Fetch & Lint"}
+              </Button>
+            </form>
+          )}
 
           {files.length >= 5 && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/70 px-4 py-3 text-[13px]">
@@ -764,10 +905,22 @@ export function HeroWorkbench() {
                               {localized.title}
                             </h3>
                           </div>
-                          <span className="shrink-0 text-[12px] text-muted-foreground">
-                            {issue.layer === "L3_BYOK_VLM"
-                              ? "L3 AI"
-                              : PLATFORM_META[issue.platform].short}
+                          <span
+                            className={cn(
+                              "inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium",
+                              issue.layer === "L3_BYOK_VLM"
+                                ? "text-muted-foreground"
+                                : PLATFORM_META[issue.platform].badgeTextClass,
+                            )}
+                          >
+                            {issue.layer !== "L3_BYOK_VLM" && (
+                              <PlatformIcon platform={issue.platform} size={13} />
+                            )}
+                            <span>
+                              {issue.layer === "L3_BYOK_VLM"
+                                ? "L3 AI"
+                                : PLATFORM_META[issue.platform].short}
+                            </span>
                           </span>
                         </div>
 
@@ -836,14 +989,16 @@ export function HeroWorkbench() {
                                 <Button
                                   variant="ghost"
                                   size="xs"
+                                  disabled={fixBusy}
                                   className="text-foreground"
-                                  onClick={() => {
-                                    setProContext(`autofix-${issue.ruleId}`);
-                                    setProOpen(true);
-                                  }}
+                                  onClick={() => void handleAutoFix()}
                                 >
-                                  {zh ? "AI 一键修复" : "Auto-Fix with AI"}
-                                  <ArrowRight size={11} />
+                                  {fixBusy ? (
+                                    <Loader2 size={12} className="animate-spin" />
+                                  ) : (
+                                    <Wand2 size={12} />
+                                  )}
+                                  {zh ? "一键合规修复" : "Auto-Fix"}
                                 </Button>
                               )}
                           </div>
@@ -910,7 +1065,25 @@ export function HeroWorkbench() {
                 )}
               </div>
 
-              <div className="pt-5">
+              <div className="space-y-2.5 pt-5">
+                {report && report.score < 100 && slot === "main" && (
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    disabled={!file || busy || fixBusy}
+                    className="w-full"
+                    onClick={() => void handleAutoFix()}
+                  >
+                    {fixBusy ? <Loader2 size={15} className="animate-spin" /> : <Wand2 size={15} />}
+                    {fixBusy
+                      ? zh
+                        ? "正在本地校准纯白底与构图…"
+                        : "Calibrating white BG & framing…"
+                      : zh
+                        ? "一键合规修复并下载"
+                        : "Auto-Fix & Download Compliant Image"}
+                  </Button>
+                )}
                 <Button
                   variant="primary"
                   size="lg"

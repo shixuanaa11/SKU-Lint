@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@skulint/core"],
+  serverExternalPackages: ["sharp"],
   allowedDevOrigins: ["127.0.0.1"],
   devIndicators: false,
   // Type checks run separately in CI (`pnpm typecheck`), where the compiler can

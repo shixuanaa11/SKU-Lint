@@ -60,6 +60,36 @@ export function isByokReady(config: BYOKConfig): boolean {
 }
 
 /**
+ * Fetch wrapper that tries direct browser-to-provider first, and seamlessly
+ * falls back to the local Next.js `/api/vlm` stateless relay if blocked by CORS.
+ */
+export function createCorsResilientFetch(apiKey: string): typeof fetch {
+  return async (input, init) => {
+    try {
+      return await fetch(input, init);
+    } catch {
+      const endpoint = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const rawBody = typeof init?.body === "string" ? init.body : "{}";
+      let parsedBody: unknown = {};
+      try {
+        parsedBody = JSON.parse(rawBody);
+      } catch {
+        parsedBody = {};
+      }
+      return fetch("/api/vlm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          endpoint,
+          apiKey,
+          body: parsedBody,
+        }),
+      });
+    }
+  };
+}
+
+/**
  * Downscales a local image File to max 1024px JPEG (q=0.8) in-browser before
  * sending directly to the user's BYOK vision endpoint.
  */

@@ -18,7 +18,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { isByokReady, resizeFileToJpegDataUrl } from "@/lib/byok";
+import {
+  createCorsResilientFetch,
+  isByokReady,
+  resizeFileToJpegDataUrl,
+} from "@/lib/byok";
 import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
@@ -146,7 +150,12 @@ export function DriftDiffWorkbench({
         resizeFileToJpegDataUrl(original.file, 1024, 0.8),
         resizeFileToJpegDataUrl(generated.file, 1024, 0.8),
       ]);
-      const diff = await runByokDriftAudit(byokConfig, origUrl, genUrl);
+      const diff = await runByokDriftAudit(
+        byokConfig,
+        origUrl,
+        genUrl,
+        createCorsResilientFetch(byokConfig.apiKey),
+      );
       setVlmResult(diff);
       toast.success(zh ? "L3 包装文字与结构防漂移审计完成" : "L3 packaging text & fidelity audit complete");
     } catch (error) {

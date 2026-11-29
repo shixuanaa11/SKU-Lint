@@ -13,6 +13,7 @@ import { useI18n } from "@/lib/i18n/provider";
 import { ruleTitle } from "@/lib/i18n/rules";
 import { UI_COPY } from "@/lib/i18n/ui";
 import { PLATFORM_META } from "@/lib/platforms";
+import { PlatformIcon } from "@/components/brand/platform-icon";
 import { DevTerminalTabs } from "./dev-terminal-tabs";
 
 const repository = "https://github.com/shixuanaa11/SKULint";
@@ -49,41 +50,71 @@ export function EditorialProof() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {PLATFORM_ORDER.map((platform) => (
-            <div
-              key={platform}
-              className="flex flex-col rounded-2xl bg-secondary p-5 transition-colors hover:bg-accent/70"
-            >
-              <h3 className="text-[15px] font-medium text-foreground">
-                {platform === "gmc" ? "GMC 2027" : RULE_SETS[platform].label}
-              </h3>
-              <ul className="mt-4 flex-1 space-y-2.5 text-[13px] leading-relaxed text-ink-secondary">
-                {selectedRules[platform].map((id) => {
-                  const rule = RULE_SETS[platform].rules.find((item) => item.id === id);
-                  return rule ? (
-                    <li key={id}>{ruleTitle(locale, platform, rule)}</li>
-                  ) : null;
-                })}
-              </ul>
-              <div className="mt-5 flex items-center justify-between gap-2 pt-2">
-                <p className="font-mono text-[12px] text-muted-foreground">
-                  {platform === "gmc"
-                    ? copy.effective(String(gmcResolution?.params.deadline))
-                    : `v${RULE_SETS[platform].version}`}
-                </p>
-                <a
-                  href={PLATFORM_META[platform].sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${RULE_SETS[platform].label} official policy`}
-                  className="inline-flex items-center gap-1 text-[12px] font-medium text-ink-secondary transition-colors hover:text-foreground"
+          {PLATFORM_ORDER.map((platform) => {
+            const meta = PLATFORM_META[platform];
+            return (
+              <div
+                key={platform}
+                style={{ backgroundImage: meta.cardGradient }}
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-secondary p-5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.12)]"
+              >
+                {/* Top Hairline Brand Accent */}
+                <span
+                  aria-hidden="true"
+                  style={{ backgroundImage: meta.topAccentGradient }}
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[2px] opacity-45 transition-opacity duration-300 group-hover:opacity-100"
+                />
+
+                {/* Subtle Corner Watermark Icon */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-3 -right-3 opacity-[0.055] transition-all duration-300 ease-out group-hover:scale-105 group-hover:opacity-[0.1]"
                 >
-                  <span>{locale === "zh" ? "官方文档" : "Docs"}</span>
-                  <ArrowUpRight size={13} aria-hidden="true" />
-                </a>
+                  <PlatformIcon platform={platform} size={76} />
+                </div>
+
+                <div className="relative z-10 flex items-center gap-2.5">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md transition-transform duration-300 group-hover:scale-105"
+                    style={{
+                      backgroundColor: meta.tintBg,
+                      borderColor: meta.tintBorder,
+                    }}
+                  >
+                    <PlatformIcon platform={platform} size={16} />
+                  </span>
+                  <h3 className="text-[15px] font-medium text-foreground">
+                    {platform === "gmc" ? "GMC 2027" : RULE_SETS[platform].label}
+                  </h3>
+                </div>
+                <ul className="relative z-10 mt-4 flex-1 space-y-2.5 text-[13px] leading-relaxed text-ink-secondary">
+                  {selectedRules[platform].map((id) => {
+                    const rule = RULE_SETS[platform].rules.find((item) => item.id === id);
+                    return rule ? (
+                      <li key={id}>{ruleTitle(locale, platform, rule)}</li>
+                    ) : null;
+                  })}
+                </ul>
+                <div className="relative z-10 mt-5 flex items-center justify-between gap-2 pt-2">
+                  <p className="font-mono text-[12px] text-muted-foreground">
+                    {platform === "gmc"
+                      ? copy.effective(String(gmcResolution?.params.deadline))
+                      : `v${RULE_SETS[platform].version}`}
+                  </p>
+                  <a
+                    href={meta.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`${RULE_SETS[platform].label} official policy`}
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-ink-secondary transition-colors hover:text-foreground"
+                  >
+                    <span>{locale === "zh" ? "官方文档" : "Docs"}</span>
+                    <ArrowUpRight size={13} aria-hidden="true" />
+                  </a>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <p
