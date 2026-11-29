@@ -54,20 +54,25 @@
 - **4× 局部放大镜 & 实时 RGB 取色器**：支持 4 倍精细检视边缘，或悬停画布任意位置读取不受遮罩干扰的原始 `RGB` 值。
 - **整套 SKU 批量体检 & 远程图片 URL 导入**：支持一次拖入整套商品图（自动校验套图数量与重复度），也支持粘贴公网商品图链接通过 `/api/fetch-image` 直接拉取体检。
 
-### 2. 一键合规自动修复（`/api/fix`）
+### 2. 浏览器端侧 MediaPipe ML 智能检测（`L1.5 · Browser WASM`）
+- **主图人脸与手部违规检测**：集成 `@mediapipe/tasks-vision`（`blaze_face_short_range` 人脸检测 + `hand_landmarker` 手部关键点检测），在浏览器 WebAssembly 中 100% 本地推理，快速排查主图中违规出现的人物、人脸或手部入镜，无需上传云端。
+- **语义级套图查重**：基于本地 `mobilenet_v3_small`（L2 归一化 `ImageEmbedder`）提取商品图语义向量，精准识别整套 SKU 图片中角度高度重复的近似图。
+- **零首屏开销与离线优先**：WASM 运行时与本地模型文件（`/mediapipe/wasm`、`/mediapipe/models`）采用首次触发懒加载机制，不影响页面首屏速度；本地模型缺失时自动回退至 Google MediaPipe 官方 CDN。
+
+### 3. 一键合规自动修复（`/api/fix`）
 - 复用与检测引擎一致的**梯度感知边界泛洪算法**，自动将连通背景像素精准归白为 `RGB(255,255,255)`，同时保护商品内部白色标签与浅色包装不被误伤。
 - 自动重排画面边距与主体占比，修复完成后即时复检并下载合规成品图。
 
-### 3. AI 生图防漂移对比（`02 AI Drift Diff`）
+### 4. AI 生图防漂移对比（`02 AI Drift Diff`）
 - 专为使用 AI 商拍 / 虚拟棚拍的团队设计，将**原始实拍图**与 **AI 生成图**并排对比。
 - 支持跨背景测算商品主体的 **CIEDE2000（`ΔE00`）感知色差**（支持自动前景采样或点击锁定采样点）与**结构相似度**。
 - 支持叠加 **L3 BYOK 包装文字与 Logo 审计**，排查 AI 常见的乱码文字、Logo 变形或产品结构幻觉。
 
-### 4. 无损 AI 披露元数据写入与 SHA-256 存证（L2）
+### 5. 无损 AI 披露元数据写入与 SHA-256 存证（L2）
 - 直接在 JPEG / PNG 二进制层写入 **Amazon `contains-synthetic-performer` XMP** 与 **IPTC `DigitalSourceType`**（`compositeSynthetic`、`trainedAlgorithmicMedia`、`algorithmicMedia`），**全程不重编码压缩，画质零损失**。
 - 自动生成绑定输出文件精确字节的 **SHA-256 合规存证回执 JSON**。
 
-### 5. 命令行工具（CLI）与 MCP Server
+### 6. 命令行工具（CLI）与 MCP Server
 - **`@skulint/cli`**：在终端或 CI/CD 流水线中批量体检整个商品图目录（支持 `--fail-on-warning`、`--json`、`--report`），并支持命令行无损注入 AI 披露元数据。
 - **`@skulint/mcp-server`**：标准 stdio 协议 MCP Server，提供 `lint_ecommerce_image` 与 `inject_ai_disclosure_metadata` 两个工具，让 AI 编程/设计 Agent 自动完成商品图质检。
 

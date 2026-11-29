@@ -13,6 +13,7 @@ import {
   Maximize2,
   Minimize2,
   Plus,
+  ScanFace,
   Sparkles,
   Upload,
   Wand2,
@@ -39,6 +40,11 @@ import {
   loadByokConfig,
   resizeFileToJpegDataUrl,
 } from "@/lib/byok";
+import {
+  computeSemanticEmbedding,
+  detectPersonAndHand,
+  type MediaPipePersonResult,
+} from "@/lib/mediapipe-client";
 import { LintWorkerClient, type ClientAnalysisResult } from "@/lib/lint-client";
 import { MAX_FILE_BYTES, MAX_FILES } from "@/lib/lint-worker-types";
 import { PLATFORM_META } from "@/lib/platforms";
@@ -127,8 +133,13 @@ export function HeroWorkbench() {
   const [urlInput, setUrlInput] = useState("");
   const [urlBusy, setUrlBusy] = useState(false);
 
-  // Batch duplicate embeddings
+  // Batch duplicate embeddings (L1 pixel + optional L1.5 MediaPipe semantic)
   const [embeddings, setEmbeddings] = useState<Record<string, number[]>>({});
+  const [semanticEmbeddings, setSemanticEmbeddings] = useState<Record<string, number[]>>({});
+
+  // MediaPipe L1.5 local person/hand detection state
+  const [mpResult, setMpResult] = useState<MediaPipePersonResult | null>(null);
+  const [mpBusy, setMpBusy] = useState(false);
 
   // Pro Beta modal
   const [proOpen, setProOpen] = useState(false);
@@ -165,6 +176,8 @@ export function HeroWorkbench() {
     setVlmIssues([]);
     setHumanChecked({});
     setEmbeddings({});
+    setSemanticEmbeddings({});
+    setMpResult(null);
     document.getElementById("pre-flight")?.scrollIntoView({ block: "start" });
   }, []);
 
@@ -219,6 +232,7 @@ export function HeroWorkbench() {
     setResult(null);
     setError("");
     setVlmIssues([]);
+    setMpResult(null);
     setHumanChecked({});
     void worker.current
       .analyze(file, platforms, slot, files.length)
@@ -270,17 +284,45 @@ export function HeroWorkbench() {
     };
   }, [files]);
 
+  // Background MediaPipe L1.5 MobileNetV3 semantic embedding upgrade when >=2 files are loaded
+  useEffect(() => {
+    if (files.length < 2) return;
+    let cancelled = false;
+    void (async () => {
+      for (const item of files) {
+        if (cancelled) return;
+        const key = `${item.name}:${item.size}`;
+        try {
+          const vec = await computeSemanticEmbedding(item);
+          if (!cancelled) {
+            setSemanticEmbeddings((prev) => (prev[key] ? prev : { ...prev, [key]: vec }));
+          }
+        } catch {
+          /* Fall back silently to L1 pixel embeddings if WebGL/WASM is unavailable. */
+          return;
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [files]);
+
   const duplicatePairs: DuplicatePair[] = useMemo(() => {
     if (files.length < 2) return [];
+    const hasAllSemantic = files.every(
+      (item) => Boolean(semanticEmbeddings[`${item.name}:${item.size}`]),
+    );
+    const sourceMap = hasAllSemantic ? semanticEmbeddings : embeddings;
     const entries = files
       .map((item) => {
-        const vec = embeddings[`${item.name}:${item.size}`];
+        const vec = sourceMap[`${item.name}:${item.size}`];
         return vec ? { fileName: item.name, embedding: vec } : null;
       })
       .filter((entry): entry is { fileName: string; embedding: number[] } => entry !== null);
     if (entries.length < 2) return [];
-    return findDuplicatePairs(entries, 0.9);
-  }, [files, embeddings]);
+    return findDuplicatePairs(entries, hasAllSemantic ? 0.92 : 0.9);
+  }, [files, embeddings, semanticEmbeddings]);
 
   useEffect(() => {
     let depth = 0;
@@ -346,6 +388,52 @@ export function HeroWorkbench() {
       }
     } else {
       setPlatforms([...platforms, id]);
+    }
+  };
+
+  const handleRunMediaPipe = async () => {
+    if (!file || mpBusy) return;
+    setMpBusy(true);
+    try {
+      const detected = await detectPersonAndHand(file);
+      setMpResult(detected);
+      if (detected.hasPersonOrHand) {
+        const parts = [
+          detected.facesCount > 0
+            ? zh
+              ? `${detected.facesCount} 张人脸`
+              : `${detected.facesCount} face(s)`
+            : null,
+          detected.handsCount > 0
+            ? zh
+              ? `${detected.handsCount} 只手部`
+              : `${detected.handsCount} hand(s)`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(zh ? "、" : " & ");
+        toast.info(
+          zh
+            ? `MediaPipe L1.5 检测到 ${parts}（${detected.durationMs}ms），如为 AI 生成建议写入 XMP 披露`
+            : `MediaPipe L1.5 detected ${parts} (${detected.durationMs}ms) — add XMP disclosure if AI-generated`,
+        );
+      } else {
+        toast.success(
+          zh
+            ? `MediaPipe L1.5 本地检测通过：未检测到人物或手部（${detected.durationMs}ms）`
+            : `MediaPipe L1.5 passed: no person or hand detected (${detected.durationMs}ms)`,
+        );
+      }
+    } catch (cause) {
+      toast.error(
+        cause instanceof Error
+          ? cause.message
+          : zh
+            ? "MediaPipe 本地模型加载失败"
+            : "MediaPipe on-device check failed",
+      );
+    } finally {
+      setMpBusy(false);
     }
   };
 
@@ -799,22 +887,45 @@ export function HeroWorkbench() {
                     <span className="text-[18px] font-normal text-muted-foreground">/ 100</span>
                   </div>
 
-                  <Button
-                    variant="secondary"
-                    size="xs"
-                    disabled={!report || busy || vlmBusy}
-                    onClick={() => void handleRunVlmAudit()}
-                    className="rounded-full"
-                  >
-                    <Sparkles size={12} />
-                    {vlmBusy
-                      ? zh
-                        ? "L3 审计中…"
-                        : "Auditing…"
-                      : zh
-                        ? "L3 AI 语义审计"
-                        : "Run L3 AI Audit"}
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      disabled={!report || busy || mpBusy}
+                      onClick={() => void handleRunMediaPipe()}
+                      className="rounded-full"
+                    >
+                      {mpBusy ? (
+                        <Loader2 size={12} className="animate-spin" />
+                      ) : (
+                        <ScanFace size={12} />
+                      )}
+                      {mpBusy
+                        ? zh
+                          ? "L1.5 加载中…"
+                          : "Scanning…"
+                        : zh
+                          ? "L1.5 人物/手部"
+                          : "L1.5 Person"}
+                    </Button>
+
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      disabled={!report || busy || vlmBusy}
+                      onClick={() => void handleRunVlmAudit()}
+                      className="rounded-full"
+                    >
+                      <Sparkles size={12} />
+                      {vlmBusy
+                        ? zh
+                          ? "L3 审计中…"
+                          : "Auditing…"
+                        : zh
+                          ? "L3 AI 语义审计"
+                          : "Run L3 AI Audit"}
+                    </Button>
+                  </div>
                 </div>
                 <p className="mt-2.5 text-[14px] text-ink-secondary">
                   {busy
@@ -875,6 +986,49 @@ export function HeroWorkbench() {
                         </li>
                       ))}
                     </ul>
+                  </div>
+                )}
+
+                {mpResult && (
+                  <div className="animate-fade-up py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "h-2 w-2 shrink-0 rounded-full",
+                            mpResult.hasPersonOrHand && !report?.metadata.hasAmazonSyntheticXmp
+                              ? "bg-warning"
+                              : "bg-success",
+                          )}
+                        />
+                        <h3 className="text-[14px] font-medium text-foreground">
+                          {mpResult.hasPersonOrHand
+                            ? zh
+                              ? "本地检测到真人脸或手部（需关注 AI 人物披露）"
+                              : "Person or hand detected on-device (AI disclosure check)"
+                            : zh
+                              ? "未检测到真人脸或手部"
+                              : "No person or hand detected"}
+                        </h3>
+                      </div>
+                      <span className="shrink-0 font-mono text-[12px] text-muted-foreground">
+                        L1.5 ML
+                      </span>
+                    </div>
+                    <p className="mt-1.5 pl-[18px] text-[13px] leading-relaxed text-ink-secondary">
+                      {mpResult.hasPersonOrHand
+                        ? report?.metadata.hasAmazonSyntheticXmp
+                          ? zh
+                            ? `MediaPipe 本地检出 ${mpResult.facesCount} 张人脸、${mpResult.handsCount} 只手部（${mpResult.durationMs}ms），当前图片已写入 Amazon AI 人物披露 XMP。`
+                            : `MediaPipe detected ${mpResult.facesCount} face(s) and ${mpResult.handsCount} hand(s) (${mpResult.durationMs}ms). Amazon synthetic-performer XMP is already present.`
+                          : zh
+                            ? `MediaPipe 本地检出 ${mpResult.facesCount} 张人脸、${mpResult.handsCount} 只手部（${mpResult.durationMs}ms）。如果画面中的人物/手部由 AI 生成，请使用下方 XMP 工具无损写入 contains-synthetic-performer 标签。`
+                            : `MediaPipe detected ${mpResult.facesCount} face(s) and ${mpResult.handsCount} hand(s) (${mpResult.durationMs}ms). If AI-generated, use the XMP tool below to inject Amazon's contains-synthetic-performer tag losslessly.`
+                        : zh
+                          ? `MediaPipe 本地模型（FaceDetector + HandLandmarker）扫描完成，耗时 ${mpResult.durationMs}ms，图片未离开本机。`
+                          : `On-device MediaPipe scan (FaceDetector + HandLandmarker) completed in ${mpResult.durationMs}ms with zero uploads.`}
+                    </p>
                   </div>
                 )}
 

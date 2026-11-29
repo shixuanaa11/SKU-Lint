@@ -54,20 +54,25 @@ Watch the end-to-end workflow above, or explore each capability below:
 - **4× Loupe & Live RGB Inspector**: Inspect pixel edges at 4× magnification or hover anywhere to read exact raw `RGB` values without overlay interference.
 - **Batch SKU Inspection & Remote URL Import**: Drop an entire SKU photo set at once (checking set completeness & near-duplicates) or paste any public product image URL via `/api/fetch-image`.
 
-### 2. One-Click Compliance Auto-Fix (`/api/fix`)
+### 2. On-Device MediaPipe ML Inspection (`L1.5 · Browser WASM`)
+- **Face & Hand Violation Detection**: Powered by `@mediapipe/tasks-vision` (`blaze_face_short_range` + `hand_landmarker`) running 100% locally in browser WebAssembly — catches unauthorized human faces or hands in main product images without uploading a single byte.
+- **Semantic Batch Deduplication**: Uses local `mobilenet_v3_small` (`ImageEmbedder` with L2 normalization) to compute semantic image embeddings and flag near-duplicate angles across an entire SKU photo set.
+- **Zero Initial Overhead**: WASM runtime and local TFLite/Task models (`/mediapipe/wasm`, `/mediapipe/models`) are lazy-loaded only on first invocation, with automatic fallback to Google's MediaPipe CDN if local assets are absent.
+
+### 3. One-Click Compliance Auto-Fix (`/api/fix`)
 - Automatically repairs failing white backgrounds and framing issues using the same gradient-aware flood-fill algorithm as the linter, snapping connected background pixels to pure `RGB(255,255,255)` while preserving white interior labels and light-colored packaging.
 - Reframes the subject to meet target fill and safe margin rules, then re-runs the linter and downloads the compliant output.
 
-### 3. AI Drift Diff (`02 AI Drift Diff`)
+### 4. AI Drift Diff (`02 AI Drift Diff`)
 - Designed for teams using AI image generators or virtual studios: compare the **Original Real Photo** against an **AI-Generated Render** side-by-side.
 - Measures **CIEDE2000 (`ΔE00`) perceptual color drift** across different backgrounds (auto-foreground or click-to-sample) and **structural similarity**.
 - Optionally runs an **L3 BYOK Packaging & Logo Audit** to catch hallucinated text, typos, warped logos, or altered hardware details.
 
-### 4. Lossless AI Disclosure Metadata & SHA-256 Receipts (L2)
+### 5. Lossless AI Disclosure Metadata & SHA-256 Receipts (L2)
 - Writes **Amazon `contains-synthetic-performer` XMP** and **IPTC `DigitalSourceType`** (`compositeSynthetic`, `trainedAlgorithmicMedia`, `algorithmicMedia`) directly into JPEG and PNG binary streams **without re-encoding a single pixel**.
 - Exports a verifiable **SHA-256 compliance receipt JSON** bound to the exact output bytes.
 
-### 5. CLI & MCP Server for CI/CD and AI Agents
+### 6. CLI & MCP Server for CI/CD and AI Agents
 - **`@skulint/cli`**: Batch-lint product image directories in terminal or CI pipelines (`--fail-on-warning`, `--json`, `--report`) and inject lossless XMP/IPTC disclosure metadata.
 - **`@skulint/mcp-server`**: Standard stdio Model Context Protocol server exposing `lint_ecommerce_image` and `inject_ai_disclosure_metadata` tools so AI coding/design agents can audit product images automatically.
 
