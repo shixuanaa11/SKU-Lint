@@ -90,7 +90,7 @@ export function ByokDrawer({
           variant="secondary"
           size="sm"
           className="h-8 rounded-full px-3 text-[13px]"
-          aria-label={zh ? "BYOK VLM API 设置" : "BYOK VLM API Settings"}
+          aria-label={zh ? "配置 AI 识图模型 Key" : "Configure AI Vision Model Key"}
         >
           <span
             aria-hidden="true"
@@ -100,18 +100,18 @@ export function ByokDrawer({
             )}
           />
           <KeyRound size={13} strokeWidth={1.6} />
-          <span>{zh ? "BYOK AI" : "BYOK AI"}</span>
+          <span>{zh ? "AI 识图 Key" : "AI Vision Key"}</span>
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader className="border-b border-border pb-4">
           <SheetTitle className="text-[16px] font-medium">
-            {zh ? "BYOK 视觉模型设置 (L3)" : "BYOK Vision API Settings (L3)"}
+            {zh ? "配置自有 AI 识图 Key" : "Connect Your Own AI Vision Key"}
           </SheetTitle>
           <SheetDescription className="text-[13px] leading-relaxed">
             {zh
-              ? "自带 API Key 开启促销文字、水印、假人模特、非随附道具与 AI 包装文字防漂移语义审计。"
-              : "Bring your own OpenAI-compatible key for promotional text, watermark, mannequin, prop review, and AI packaging text drift checks."}
+              ? "基础白底/尺寸检测完全免费且无需配置。填入你自己的大模型 API Key 后，可解锁「AI 查促销字/水印/假人模特/道具」以及「包装文字防乱码核对」。"
+              : "Pixel & metadata checks are free with no key needed. Add your own vision API key to unlock promotional text, watermark, mannequin, prop checks, and packaging text diff."}
           </SheetDescription>
         </SheetHeader>
 

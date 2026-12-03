@@ -216,6 +216,8 @@ export async function POST(request: Request) {
         "Cache-Control": "no-store",
         "X-SKULint-Before-Score": String(beforeLint.report.score),
         "X-SKULint-After-Score": String(afterLint.report.score),
+        "X-SKULint-Before-Passed": `${beforeLint.report.passedRules}/${beforeLint.report.evaluatedRules}`,
+        "X-SKULint-After-Passed": `${afterLint.report.passedRules}/${afterLint.report.evaluatedRules}`,
         "X-SKULint-Dimensions": `${canvasSize}x${canvasSize}`,
       },
     });

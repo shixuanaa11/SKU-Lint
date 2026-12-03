@@ -3,6 +3,7 @@ import type {
   LintImageInput,
   LintImageResult,
   PlatformId,
+  PlatformSummary,
 } from "../types";
 import { analyzePixels } from "../l1-pixel/analyze";
 import {
@@ -10,7 +11,7 @@ import {
   computeScore,
   evaluateRules,
 } from "./evaluate";
-import { RULE_SETS } from "../rules";
+import { getRulesFor, RULE_SETS } from "../rules";
 
 /**
  * Runs the full local pipeline for one image: L1 pixel analysis, rule
@@ -47,9 +48,27 @@ export function lintImage(input: LintImageInput): LintImageResult {
     input.slot,
   );
 
+  const uniquePlatforms = [...new Set(input.platforms)];
   const ruleVersions: Partial<Record<PlatformId, string>> = {};
-  for (const platform of input.platforms) {
+  const platformSummaries: PlatformSummary[] = [];
+
+  for (const platform of uniquePlatforms) {
     ruleVersions[platform] = RULE_SETS[platform]?.version ?? "unknown";
+    const platformEvaluated = getRulesFor([platform], input.slot).length;
+    const platformIssues = issues.filter((issue) => issue.platform === platform);
+    const errorCount = platformIssues.filter((i) => i.severity === "error").length;
+    const warningCount = platformIssues.filter((i) => i.severity === "warning").length;
+    const infoCount = platformIssues.filter((i) => i.severity === "info").length;
+
+    platformSummaries.push({
+      platform,
+      evaluatedRules: platformEvaluated,
+      passedRules: Math.max(0, platformEvaluated - platformIssues.length),
+      errorCount,
+      warningCount,
+      infoCount,
+      status: computeOverallStatus(platformIssues),
+    });
   }
 
   const finishedAt =
@@ -88,7 +107,8 @@ export function lintImage(input: LintImageInput): LintImageResult {
       subjectBoundingBox: metrics.subjectBoundingBox?.box,
     },
     timestamp: new Date().toISOString(),
-    platformsEvaluated: [...new Set(input.platforms)],
+    platformsEvaluated: uniquePlatforms,
+    platformSummaries,
     ruleVersions,
     evaluatedRules,
     passedRules: Math.max(0, evaluatedRules - issues.length),

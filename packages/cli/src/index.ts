@@ -22,7 +22,7 @@ Usage:
   skulint inject <file> [options]
 
 Lint Options:
-  -p, --platform <list>   Comma-separated platforms: ${PLATFORM_ORDER.join(",")} (default: amazon,gmc)
+  -p, --platform <list>   Comma-separated platforms: ${PLATFORM_ORDER.join(",")} (default: all 5)
   -s, --slot <slot>       Image slot: main | secondary (default: main)
   -r, --report <path>     Write full JSON audit report to file
   --json                  Print JSON report to stdout
@@ -44,7 +44,7 @@ function parsePlatforms(raw: string): PlatformId[] {
     .map((item) => item.trim().toLowerCase())
     .filter(Boolean);
 
-  if (parsed.length === 0) return ["amazon", "gmc"];
+  if (parsed.length === 0) return [...PLATFORM_ORDER];
   for (const item of parsed) {
     if (!valid.has(item)) {
       throw new Error(`Unknown platform "${item}". Valid platforms: ${PLATFORM_ORDER.join(", ")}`);
@@ -143,7 +143,7 @@ async function runInject(args: string[]) {
 }
 
 async function runLint(args: string[]) {
-  let platforms: PlatformId[] = ["amazon", "gmc"];
+  let platforms: PlatformId[] = [...PLATFORM_ORDER];
   let slot: SlotType = "main";
   let reportPath = "";
   let jsonOutput = false;
@@ -236,8 +236,11 @@ async function runLint(args: string[]) {
           : report.overallStatus === "warning"
             ? "WARN"
             : "FAIL";
+      const platformBreakdown = report.platformSummaries
+        .map((s) => `${s.platform} ${s.passedRules}/${s.evaluatedRules}`)
+        .join(", ");
       console.log(
-        `[${statusTag}] ${report.fileName} — Score ${report.score}/100 (${errors.length} errors, ${warnings.length} warnings, ${report.dimensions.width}x${report.dimensions.height})`,
+        `[${statusTag}] ${report.fileName} — ${platformBreakdown} passed (${errors.length} errors, ${warnings.length} warnings, ${report.dimensions.width}x${report.dimensions.height})`,
       );
       for (const issue of report.issues) {
         if (issue.severity === "pass") continue;

@@ -196,7 +196,11 @@ describe("rule evaluation", () => {
       .filter((issue) => issue.ruleId === "px_pure_white")
       .map((issue) => issue.platform);
     expect(platforms).toEqual(["amazon", "tiktok_shop", "walmart"]);
-    expect(result.report.score).toBeLessThan(50);
+    expect(result.report.platformSummaries).toHaveLength(3);
+    const amazonSummary = result.report.platformSummaries.find((s) => s.platform === "amazon");
+    expect(amazonSummary?.evaluatedRules).toBeGreaterThan(0);
+    expect(amazonSummary?.passedRules).toBeLessThan(amazonSummary?.evaluatedRules ?? 0);
+    expect(amazonSummary?.errorCount).toBeGreaterThan(0);
   });
 
   it("counts the SKU set for TikTok", () => {

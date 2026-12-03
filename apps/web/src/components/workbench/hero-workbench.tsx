@@ -68,38 +68,6 @@ const samples = [
 
 type WorkbenchMode = "preflight" | "drift";
 
-function useAnimatedScore(target: number | null) {
-  const [display, setDisplay] = useState<number | null>(target);
-
-  useEffect(() => {
-    if (target === null) {
-      setDisplay(null);
-      return;
-    }
-    const start = display ?? Math.max(0, target - 18);
-    if (start === target) {
-      setDisplay(target);
-      return;
-    }
-    let frameId = 0;
-    const duration = 360;
-    const startedAt = performance.now();
-
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - startedAt) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(start + (target - start) * eased));
-      if (progress < 1) {
-        frameId = requestAnimationFrame(step);
-      }
-    };
-    frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
-  }, [target]);
-
-  return display;
-}
-
 export function HeroWorkbench() {
   const { locale } = useI18n();
   const zh = locale === "zh";
@@ -111,7 +79,7 @@ export function HeroWorkbench() {
   const [file, setFile] = useState<File | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [sample, setSample] = useState<number | null>(0);
-  const [platforms, setPlatforms] = useState<PlatformId[]>(["amazon", "gmc"]);
+  const platforms = PLATFORM_ORDER;
   const [slot, setSlot] = useState<SlotType>("main");
   const [result, setResult] = useState<ClientAnalysisResult | null>(null);
   const [busy, setBusy] = useState(true);
@@ -381,16 +349,6 @@ export function HeroWorkbench() {
     return () => document.removeEventListener("fullscreenchange", fullscreen);
   }, []);
 
-  const togglePlatform = (id: PlatformId) => {
-    if (platforms.includes(id)) {
-      if (platforms.length > 1) {
-        setPlatforms(platforms.filter((item) => item !== id));
-      }
-    } else {
-      setPlatforms([...platforms, id]);
-    }
-  };
-
   const handleRunMediaPipe = async () => {
     if (!file || mpBusy) return;
     setMpBusy(true);
@@ -495,8 +453,8 @@ export function HeroWorkbench() {
         throw new Error(err.error || (zh ? "一键修复失败" : "Auto-fix failed"));
       }
 
-      const beforeScore = response.headers.get("X-SKULint-Before-Score");
-      const afterScore = response.headers.get("X-SKULint-After-Score");
+      const beforePassed = response.headers.get("X-SKULint-Before-Passed");
+      const afterPassed = response.headers.get("X-SKULint-After-Passed");
       const blob = await response.blob();
       const fixedName = `${stemOf(file.name)}.skulint-fixed.png`;
       const fixedFile = new File([blob], fixedName, { type: "image/png" });
@@ -510,8 +468,8 @@ export function HeroWorkbench() {
 
       toast.success(
         zh
-          ? `合规修复完成并已下载${beforeScore && afterScore ? `（${beforeScore} → ${afterScore} 分）` : ""}`
-          : `Fixed image ready & downloaded${beforeScore && afterScore ? ` (score ${beforeScore} → ${afterScore})` : ""}`,
+          ? `合规修复完成并已下载${beforePassed && afterPassed ? `（通过项 ${beforePassed} → ${afterPassed}）` : ""}`
+          : `Fixed image ready & downloaded${beforePassed && afterPassed ? ` (${beforePassed} → ${afterPassed} passed)` : ""}`,
       );
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : zh ? "一键修复失败" : "Auto-fix failed");
@@ -548,17 +506,35 @@ export function HeroWorkbench() {
     }
   };
 
+  const [platformFilter, setPlatformFilter] = useState<PlatformId | "all">("all");
+
   const report = result?.report ?? null;
-  const animatedScore = useAnimatedScore(report?.score ?? null);
   const allIssues = [
     ...(report?.issues.filter((issue) => issue.severity !== "pass") ?? []),
     ...vlmIssues,
   ];
-  const displayIssues = Array.from(
-    new Map(allIssues.map((issue) => [issue.ruleId, issue])).values(),
-  );
-  const errorCount = allIssues.filter((issue) => issue.severity === "error").length;
-  const warningCount = allIssues.filter((issue) => issue.severity === "warning").length;
+  const filteredIssues =
+    platformFilter === "all"
+      ? allIssues
+      : allIssues.filter((issue) => issue.platform === platformFilter);
+  const displayIssues =
+    platformFilter === "all"
+      ? Array.from(
+          new Map(
+            filteredIssues.map((issue) => [`${issue.platform}:${issue.ruleId}`, issue]),
+          ).values(),
+        )
+      : filteredIssues;
+
+  const platformSummaries = report?.platformSummaries ?? [];
+  const activeSummary =
+    platformFilter === "all"
+      ? null
+      : (platformSummaries.find((s) => s.platform === platformFilter) ?? null);
+  const displayPassed = activeSummary ? activeSummary.passedRules : (report?.passedRules ?? 0);
+  const displayTotal = activeSummary ? activeSummary.evaluatedRules : (report?.evaluatedRules ?? 0);
+  const errorCount = filteredIssues.filter((issue) => issue.severity === "error").length;
+  const warningCount = filteredIssues.filter((issue) => issue.severity === "warning").length;
 
   return (
     <section
@@ -579,65 +555,121 @@ export function HeroWorkbench() {
         }}
       />
 
-      {/* Mode switcher & top bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      {/* Product intro & 2 distinct mode cards */}
+      <div className="mb-6 space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <h1 className="text-[28px] font-medium leading-[1.18] tracking-[-0.03em] text-foreground sm:text-[34px]">
+              {zh ? "商品图上架前合规体检" : "Pre-flight compliance check for product photos"}
+            </h1>
+            <p className="mt-2 text-[14px] leading-relaxed text-ink-secondary sm:text-[15px]">
+              {zh
+                ? "一次对照 Amazon、TikTok Shop、Walmart、GMC、Etsy 五大平台规范，100% 浏览器本地运行，无需注册、图片绝不上传。"
+                : "Checks Amazon, TikTok Shop, Walmart, GMC, and Etsy rules in one pass — 100% locally in your browser with zero uploads."}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <ByokDrawer
+              config={byokConfig}
+              onChange={setByokConfig}
+              open={byokOpen}
+              onOpenChange={setByokOpen}
+            />
+            {mode === "preflight" && (
+              <Button
+                variant="secondary"
+                size="icon"
+                className="h-8 w-8 rounded-full"
+                aria-label={focus ? copy.focusExit : copy.focusEnter}
+                onClick={async () => {
+                  try {
+                    if (document.fullscreenElement) await document.exitFullscreen();
+                    else if (frame.current?.requestFullscreen) {
+                      await frame.current.requestFullscreen();
+                    } else {
+                      toast.info(copy.fullscreenUnavailable);
+                    }
+                  } catch {
+                    toast.error(copy.fullscreenFailed);
+                  }
+                }}
+              >
+                {focus ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Two clear functional mode cards */}
         <div
           role="tablist"
           aria-label={zh ? "工作台模式" : "Workbench mode"}
-          className="inline-flex items-center rounded-full bg-secondary p-1 text-[13px]"
+          className="grid gap-3 sm:grid-cols-2"
         >
           {(
             [
-              ["preflight", zh ? "01 合规预检" : "01 Pre-Flight"],
-              ["drift", zh ? "02 AI 生图防漂移" : "02 AI Drift Diff"],
+              {
+                id: "preflight" as const,
+                step: "01",
+                title: zh ? "五平台合规预检" : "Multi-Platform Pre-Flight",
+                desc: zh
+                  ? "拖入商品图，自动检测纯白底、主体占比、安全白边、分辨率与 AI 披露元数据。"
+                  : "Drop product photos to inspect pure-white BG, framing, safe margins, resolution & AI metadata.",
+                badge: zh ? "免费本地 · 5 平台分开算" : "Free Local · 5 Marketplaces",
+              },
+              {
+                id: "drift" as const,
+                step: "02",
+                title: zh ? "AI 生图防漂移对比" : "AI Render Drift Diff",
+                desc: zh
+                  ? "实拍原图 vs AI 场景图并排比对，查主体偏色 (ΔE00)、包装字乱码与 Logo 畸变。"
+                  : "Compare real photo vs AI render side-by-side for color shift (ΔE00), packaging typos & logo warp.",
+                badge: zh ? "防货不对板退货" : "Prevent 'Not As Described' Returns",
+              },
             ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              type="button"
-              aria-selected={mode === id}
-              onClick={() => setMode(id)}
-              className={cn(
-                "h-8 rounded-full px-4 transition-all duration-150",
-                mode === id
-                  ? "bg-card font-medium text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <ByokDrawer
-            config={byokConfig}
-            onChange={setByokConfig}
-            open={byokOpen}
-            onOpenChange={setByokOpen}
-          />
-          {mode === "preflight" && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={focus ? copy.focusExit : copy.focusEnter}
-              onClick={async () => {
-                try {
-                  if (document.fullscreenElement) await document.exitFullscreen();
-                  else if (frame.current?.requestFullscreen) {
-                    await frame.current.requestFullscreen();
-                  } else {
-                    toast.info(copy.fullscreenUnavailable);
-                  }
-                } catch {
-                  toast.error(copy.fullscreenFailed);
-                }
-              }}
-            >
-              {focus ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-            </Button>
-          )}
+          ).map((item) => {
+            const active = mode === item.id;
+            return (
+              <button
+                key={item.id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setMode(item.id)}
+                className={cn(
+                  "flex flex-col items-start rounded-2xl p-4 text-left transition-all duration-200",
+                  active
+                    ? "zone-mode-active"
+                    : "border border-border bg-secondary/40 opacity-80 hover:bg-secondary/75 hover:opacity-100",
+                )}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "inline-flex h-5 items-center rounded-full px-2 font-mono text-[11px] font-medium",
+                        active
+                          ? "bg-foreground text-background"
+                          : "bg-accent text-muted-foreground",
+                      )}
+                    >
+                      {item.step}
+                    </span>
+                    <span className="text-[14.5px] font-medium text-foreground">
+                      {item.title}
+                    </span>
+                  </div>
+                  <span className="rounded-full bg-background/80 px-2.5 py-0.5 text-[11px] text-muted-foreground">
+                    {item.badge}
+                  </span>
+                </div>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-ink-secondary">
+                  {item.desc}
+                </p>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -648,58 +680,12 @@ export function HeroWorkbench() {
         />
       ) : (
         <>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <h1 className="text-[26px] font-medium leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[28px]">
-                {copy.title}
-              </h1>
-
-              <div
-                role="group"
-                aria-label={copy.marketplacesAria}
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {PLATFORM_ORDER.map((id) => {
-                  const active = platforms.includes(id);
-                  const meta = PLATFORM_META[id];
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => togglePlatform(id)}
-                      style={
-                        active
-                          ? {
-                              backgroundColor: meta.tintBg,
-                              borderColor: meta.tintBorder,
-                            }
-                          : undefined
-                      }
-                      className={cn(
-                        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-all duration-150",
-                        active
-                          ? "font-medium text-foreground"
-                          : "border-transparent text-muted-foreground hover:bg-[var(--hover-fill)] hover:text-foreground",
-                      )}
-                    >
-                      <PlatformIcon
-                        platform={id}
-                        size={14}
-                        className={cn("transition-opacity", active ? "opacity-100" : "opacity-65")}
-                      />
-                      <span>{id === "gmc" ? "GMC" : meta.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/45 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-3">
               <div
                 role="group"
                 aria-label={copy.slotAria}
-                className="inline-flex items-center rounded-full bg-secondary p-0.5 text-[13px]"
+                className="inline-flex items-center rounded-full bg-background/80 p-0.5 text-[13px] border border-border/70"
               >
                 {(
                   [
@@ -711,6 +697,15 @@ export function HeroWorkbench() {
                     key={value}
                     type="button"
                     aria-pressed={slot === value}
+                    title={
+                      value === "main"
+                        ? zh
+                          ? "主图（Main）：严格检查纯白底、占比、触边与白边"
+                          : "Main image: strict pure-white background, subject fill, and edge rules"
+                        : zh
+                          ? "副图（Secondary）：放宽纯白底限制，检查分辨率、体积、格式与色域"
+                          : "Secondary image: checks resolution, file size, format, and color space"
+                    }
                     onClick={() => setSlot(value)}
                     className={cn(
                       "h-7 rounded-full px-3 transition-all duration-150",
@@ -730,6 +725,7 @@ export function HeroWorkbench() {
                   <button
                     key={item.name}
                     type="button"
+                    title={copy.samples[index]}
                     aria-label={copy.samples[index]}
                     aria-pressed={sample === index}
                     onClick={() => void loadSample(index)}
@@ -744,6 +740,9 @@ export function HeroWorkbench() {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
 
               <Button
                 variant="secondary"
@@ -864,79 +863,269 @@ export function HeroWorkbench() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between px-1 text-[12px] text-muted-foreground">
-                <span className="truncate">{file ? file.name : copy.loadingSample}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] text-muted-foreground">
+                <span className="truncate">
+                  {sample === 0
+                    ? zh
+                      ? "示例 1：肉眼看似纯白，实为 RGB(254,254,254) 灰白底且主体占比不足"
+                      : "Sample 1: Looks white to the eye, but background is RGB(254,254,254) & undersized"
+                    : sample === 1
+                      ? zh
+                        ? "示例 2：带 50% OFF 促销贴纸的商品图（可点击右侧「查促销字/水印」用 AI 识图检出）"
+                        : "Sample 2: Product photo with 50% OFF promo sticker (test with AI Promo Text & Watermark check)"
+                      : sample === 2
+                        ? zh
+                          ? "示例 3：含真实手部的商品图（可点右侧「查人物/手部」本地识别，再写入 AI 披露标签）"
+                          : "Sample 3: Product photo with human hand (test with Free Person/Hand check & XMP disclosure)"
+                        : file
+                          ? file.name
+                          : copy.loadingSample}
+                </span>
                 <span className="shrink-0">{copy.localPrivacy}</span>
               </div>
             </div>
 
             <aside
-              className="flex min-w-0 flex-col lg:min-h-[440px]"
+              className="flex min-w-0 flex-col gap-4 lg:min-h-[440px]"
               aria-label={copy.title}
               aria-busy={busy}
             >
-              <div className="border-b border-border pb-5" aria-live="polite">
+              {/* Zone 1: 5-Platform Compliance Overview Card */}
+              <div className="zone-card-summary rounded-2xl p-4" aria-live="polite">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-baseline gap-2">
+                  <span className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                    {zh ? "01 · 五大平台通过总览" : "01 · Marketplace Pass Summary"}
+                  </span>
+                  {report && (
                     <span
-                      className="tnum text-[44px] font-medium leading-none tracking-[-0.04em] text-foreground"
-                      aria-label={`Score ${report?.score ?? "pending"}`}
-                    >
-                      {busy ? "—" : (animatedScore ?? "—")}
-                    </span>
-                    <span className="text-[18px] font-normal text-muted-foreground">/ 100</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      disabled={!report || busy || mpBusy}
-                      onClick={() => void handleRunMediaPipe()}
-                      className="rounded-full"
-                    >
-                      {mpBusy ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : (
-                        <ScanFace size={12} />
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+                        errorCount > 0
+                          ? "bg-red-500/10 text-error"
+                          : warningCount > 0
+                            ? "bg-amber-500/10 text-warning"
+                            : "bg-emerald-500/10 text-success",
                       )}
-                      {mpBusy
-                        ? zh
-                          ? "L1.5 加载中…"
-                          : "Scanning…"
-                        : zh
-                          ? "L1.5 人物/手部"
-                          : "L1.5 Person"}
-                    </Button>
-
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      disabled={!report || busy || vlmBusy}
-                      onClick={() => void handleRunVlmAudit()}
-                      className="rounded-full"
                     >
-                      <Sparkles size={12} />
-                      {vlmBusy
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "h-1.5 w-1.5 rounded-full",
+                          errorCount > 0
+                            ? "bg-error"
+                            : warningCount > 0
+                              ? "bg-warning"
+                              : "bg-success",
+                        )}
+                      />
+                      {errorCount > 0
                         ? zh
-                          ? "L3 审计中…"
-                          : "Auditing…"
-                        : zh
-                          ? "L3 AI 语义审计"
-                          : "Run L3 AI Audit"}
-                    </Button>
-                  </div>
+                          ? `${errorCount} 项高危报错`
+                          : `${errorCount} blocking`
+                        : warningCount > 0
+                          ? zh
+                            ? `${warningCount} 项建议复核`
+                            : `${warningCount} review`
+                          : zh
+                            ? "全部通过"
+                            : "All passed"}
+                    </span>
+                  )}
                 </div>
-                <p className="mt-2.5 text-[14px] text-ink-secondary">
+
+                <div className="mt-2.5 flex items-baseline gap-2">
+                  <span
+                    className="tnum text-[38px] font-medium leading-none tracking-[-0.04em] text-foreground"
+                    aria-label={
+                      report
+                        ? `${displayPassed} of ${displayTotal} checks passed`
+                        : "Checks pending"
+                    }
+                  >
+                    {busy || !report ? "—" : `${displayPassed} / ${displayTotal}`}
+                  </span>
+                  <span className="text-[14px] font-normal text-muted-foreground">
+                    {zh ? "项通过" : "checks passed"}
+                  </span>
+                </div>
+
+                {report && platformSummaries.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label={zh ? "按平台查看通过项" : "Per-platform pass counts"}
+                    className="mt-3.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={platformFilter === "all"}
+                      onClick={() => setPlatformFilter("all")}
+                      className={cn(
+                        "flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-[12px] transition-all",
+                        platformFilter === "all"
+                          ? "border-foreground/25 bg-foreground font-medium text-background shadow-xs"
+                          : "border-border/80 bg-background/75 text-ink-secondary hover:bg-background hover:text-foreground",
+                      )}
+                    >
+                      <span>{zh ? "全部" : "All"}</span>
+                      <span className="tnum font-mono text-[11px] opacity-85">
+                        {report.passedRules}/{report.evaluatedRules}
+                      </span>
+                    </button>
+
+                    {platformSummaries.map((summary) => {
+                      const active = platformFilter === summary.platform;
+                      const dotClass =
+                        summary.status === "pass"
+                          ? "bg-success"
+                          : summary.status === "warning"
+                            ? "bg-warning"
+                            : "bg-error";
+                      return (
+                        <button
+                          key={summary.platform}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setPlatformFilter(active ? "all" : summary.platform)
+                          }
+                          className={cn(
+                            "flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-[12px] transition-all",
+                            active
+                              ? "border-foreground/30 bg-background font-medium text-foreground shadow-xs"
+                              : "border-border/80 bg-background/70 text-ink-secondary hover:bg-background hover:text-foreground",
+                          )}
+                        >
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotClass)}
+                            />
+                            <PlatformIcon platform={summary.platform} size={12} />
+                            <span className="truncate">
+                              {summary.platform === "gmc"
+                                ? "GMC"
+                                : PLATFORM_META[summary.platform].short}
+                            </span>
+                          </span>
+                          <span className="tnum shrink-0 font-mono text-[11px] text-muted-foreground">
+                            {summary.passedRules}/{summary.evaluatedRules}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <p className="mt-3 text-[12px] text-muted-foreground">
                   {busy
                     ? copy.analyzing
                     : report
-                      ? copy.summary(errorCount, warningCount, report.passedRules)
+                      ? zh
+                        ? "点击上方任意平台卡片，可单独筛选该平台的违规详情。"
+                        : "Click any marketplace card above to filter its exact issues below."
                       : copy.uploadPrompt}
                 </p>
               </div>
 
-              <div className="flex-1 divide-y divide-border">
+              {/* Zone 2: Optional Deep Checks (Distinct Gradients for Free Local vs AI Vision) */}
+              <div className="grid gap-2.5">
+                <div className="zone-card-local-ml flex items-center justify-between gap-3 rounded-2xl p-3.5">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[13px] font-medium text-foreground">
+                        {zh ? "查人物 / 手部" : "Check Person / Hand"}
+                      </span>
+                      <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-300">
+                        {zh ? "免费 · 本地运行" : "Free · On-Device"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11.5px] leading-snug text-ink-secondary">
+                      {zh
+                        ? "识别是否含真人脸或手部，防止漏标 Amazon AI 人物披露。"
+                        : "Detects faces or hands locally so you never miss Amazon AI disclosures."}
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    disabled={!report || busy || mpBusy}
+                    onClick={() => void handleRunMediaPipe()}
+                    className="shrink-0 rounded-full bg-background/90 hover:bg-background"
+                  >
+                    {mpBusy ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : (
+                      <ScanFace size={12} />
+                    )}
+                    {mpBusy
+                      ? zh
+                        ? "检测中…"
+                        : "Scanning…"
+                      : zh
+                        ? "开始检测"
+                        : "Scan"}
+                  </Button>
+                </div>
+
+                <div className="zone-card-ai-vision flex items-center justify-between gap-3 rounded-2xl p-3.5">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[13px] font-medium text-foreground">
+                        {zh ? "AI 查促销字 / 水印 / 道具" : "AI Check: Promo Text & Watermarks"}
+                      </span>
+                      <span className="rounded-full bg-violet-500/12 px-2 py-0.5 text-[10.5px] font-medium text-violet-700 dark:text-violet-300">
+                        {isByokReady(byokConfig)
+                          ? zh
+                            ? "Key 已就绪"
+                            : "Key Ready"
+                          : zh
+                            ? "需填自有 Key"
+                            : "Own API Key"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11.5px] leading-snug text-ink-secondary">
+                      {zh
+                        ? "用你自己的视觉大模型排查 50% OFF 等促销字、水印、假人模特与多余道具。"
+                        : "Uses your vision model key to catch 50% OFF overlays, watermarks, mannequins & props."}
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    disabled={!report || busy || vlmBusy}
+                    onClick={() => void handleRunVlmAudit()}
+                    className="shrink-0 rounded-full bg-background/90 hover:bg-background"
+                  >
+                    <Sparkles size={12} />
+                    {vlmBusy
+                      ? zh
+                        ? "识图中…"
+                        : "Checking…"
+                      : isByokReady(byokConfig)
+                        ? zh
+                          ? "立即识图"
+                          : "Run AI"
+                        : zh
+                          ? "配置 Key"
+                          : "Set Key"}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Zone 3: Detailed Issue Ledger */}
+              <div className="flex-1 rounded-2xl border border-border bg-card px-4 py-1">
+                <div className="flex items-center justify-between border-b border-border py-3">
+                  <span className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                    {zh ? "02 · 检测明细与元数据" : "02 · Findings & Metadata"}
+                  </span>
+                  {report && (
+                    <span className="font-mono text-[11.5px] text-muted-foreground">
+                      {displayIssues.length} {zh ? "项待关注" : "items"}
+                    </span>
+                  )}
+                </div>
+
+                <div className="divide-y divide-border">
                 {error && (
                   <div role="alert" className="py-5">
                     <p className="flex items-center gap-2 text-[14px] font-medium text-error">
@@ -1038,7 +1227,7 @@ export function HeroWorkbench() {
                     const checked = Boolean(humanChecked[issue.ruleId]);
                     return (
                       <div
-                        key={issue.ruleId}
+                        key={`${issue.platform}:${issue.ruleId}`}
                         className="animate-fade-up py-4"
                         style={{ animationDelay: `${idx * 45}ms` }}
                       >
@@ -1217,12 +1406,17 @@ export function HeroWorkbench() {
                     </span>
                   </div>
                 )}
+                </div>
               </div>
 
-              <div className="space-y-2.5 pt-5">
-                {report && report.score < 100 && slot === "main" && (
+              {/* Zone 4: Action & Auto-Fix Dock */}
+              <div className="zone-card-autofix space-y-2.5 rounded-2xl p-4">
+                <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                  {zh ? "03 · 修复与导出" : "03 · Fix & Export"}
+                </p>
+                {report && report.passedRules < report.evaluatedRules && slot === "main" && (
                   <Button
-                    variant="secondary"
+                    variant="primary"
                     size="lg"
                     disabled={!file || busy || fixBusy}
                     className="w-full"
@@ -1234,12 +1428,16 @@ export function HeroWorkbench() {
                         ? "正在本地校准纯白底与构图…"
                         : "Calibrating white BG & framing…"
                       : zh
-                        ? "一键合规修复并下载"
-                        : "Auto-Fix & Download Compliant Image"}
+                        ? "一键校准纯白底与占比并下载"
+                        : "Auto-Fix White BG & Download"}
                   </Button>
                 )}
                 <Button
-                  variant="primary"
+                  variant={
+                    report && report.passedRules < report.evaluatedRules && slot === "main"
+                      ? "secondary"
+                      : "primary"
+                  }
                   size="lg"
                   disabled={!report || busy}
                   className="w-full"
@@ -1261,7 +1459,7 @@ export function HeroWorkbench() {
                   <ArrowDownToLine size={15} />
                   {copy.exportReport}
                 </Button>
-                <p className="mt-2.5 text-center text-[12px] text-muted-foreground">
+                <p className="pt-0.5 text-center text-[11.5px] text-muted-foreground">
                   {copy.disclaimer}
                 </p>
               </div>

@@ -128,6 +128,16 @@ export interface ImageDimensions {
   colorSpace: string;
 }
 
+export interface PlatformSummary {
+  platform: PlatformId;
+  evaluatedRules: number;
+  passedRules: number;
+  errorCount: number;
+  warningCount: number;
+  infoCount: number;
+  status: "pass" | "warning" | "high_risk_suppression";
+}
+
 export interface ImageAuditReport {
   fileName: string;
   sha256: string;
@@ -156,6 +166,7 @@ export interface ImageAuditReport {
   };
   timestamp: string;
   platformsEvaluated: PlatformId[];
+  platformSummaries: PlatformSummary[];
   ruleVersions: Partial<Record<PlatformId, string>>;
   evaluatedRules: number;
   passedRules: number;

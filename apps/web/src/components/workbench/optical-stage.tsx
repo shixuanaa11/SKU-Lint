@@ -158,8 +158,38 @@ export function OpticalStage({
   const cropLeft = (100 - cropW) / 2;
   const cropTop = (100 - cropH) / 2;
 
+  const activeHint = overlays.includes("crop")
+    ? zh
+      ? "暗色遮罩外 = Etsy 搜索列表可能裁掉的区域，点击右上角可切换 1:1 / 4:3 / 3:4 / 5:4。"
+      : "Dimmed area may be cropped on Etsy search grids. Switch aspect ratios at top-right."
+    : overlays.includes("loupe")
+      ? zh
+        ? "4× 放大镜已开启：移动鼠标到商品边缘，查看抠图灰边光晕并读取真实 RGB。"
+        : "4× Loupe active: hover product edges to inspect gray cutout halos and exact RGB values."
+      : overlays.includes("margin")
+        ? zh
+          ? "红线框 = 外围 1px（Amazon）与 2.5%（Walmart）纯白安全白边，阴影或主体不可压线。"
+          : "Red border = Amazon 1px frame & Walmart 2.5% pure-white safe margin."
+        : overlays.includes("fill")
+          ? zh
+            ? "虚线框 = 识别到的商品主体范围（Amazon 建议 ≥85%，GMC 要求 ≥75%）。"
+            : "Dashed box = detected product bounds (Amazon recommends ≥85%, GMC requires ≥75%)."
+          : overlays.includes("heatmap")
+            ? zh
+              ? "品红色区域 = 背景不是纯白 RGB(255,255,255)，平台机审会判定白底不合格。"
+              : "Magenta pixels = background is not pure RGB(255,255,255) and may trigger suppression."
+            : zh
+              ? "悬停图片任意位置读取真实 RGB；点击下方按钮可叠加纯白热力图、占比框与安全白边。"
+              : "Hover anywhere to inspect exact RGB values, or toggle diagnostic overlays below.";
+
   return (
     <div className="optical-stage bg-optical-stage relative h-[min(66vh,620px)] min-h-[440px] w-full overflow-hidden rounded-2xl border border-border">
+      <div className="pointer-events-none absolute left-4 top-3.5 z-20 max-w-[75%]">
+        <span className="glass-hud inline-block rounded-full px-3 py-1 text-[11.5px] leading-snug text-ink-secondary">
+          {activeHint}
+        </span>
+      </div>
+
       {showCrop && (
         <div className="absolute right-4 top-4 z-20 flex items-center gap-1 rounded-full border border-border bg-background/90 p-1 backdrop-blur-md">
           <span className="px-2 text-[11px] font-medium text-muted-foreground">

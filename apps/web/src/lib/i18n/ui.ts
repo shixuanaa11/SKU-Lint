@@ -149,7 +149,7 @@ const en = {
       },
       {
         id: "accuracy",
-        q: "Does a passing score guarantee marketplace approval?",
+        q: "Do all checks passing guarantee marketplace approval?",
         a: "No. Pixel checks are deterministic, but object boundaries are estimated and large images are downsampled for analysis. High-glare metal, transparent liquids, text claims, and fine print still benefit from human review.",
       },
     ],
@@ -312,7 +312,7 @@ const zh: typeof en = {
       },
       {
         id: "accuracy",
-        q: "拿到高分就能保证 100% 通过平台审核吗？",
+        q: "所有检测项全部通过就能保证 100% 通过平台审核吗？",
         a: "不能。像素规则是确定性的，但前景边界存在算法估算且超大图会下采样分析。高反光金属、透明液体、促销文字与细小印刷字仍建议配合人工 100% 放大复核。",
       },
     ],

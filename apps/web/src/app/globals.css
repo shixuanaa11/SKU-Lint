@@ -315,6 +315,64 @@
     radial-gradient(ellipse 60% 60% at 65% 85%, rgba(167, 139, 250, 0.11), transparent 65%);
 }
 
+/* Functional Zone Silk Gradients (Subtle Editorial Differentiation Outside Canvas) */
+.zone-card-summary {
+  background:
+    linear-gradient(135deg, rgba(239, 246, 255, 0.82) 0%, rgba(248, 250, 252, 0.92) 55%, rgba(255, 255, 255, 0.96) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.14);
+}
+.dark .zone-card-summary {
+  background:
+    linear-gradient(135deg, rgba(30, 58, 138, 0.22) 0%, rgba(20, 24, 34, 0.85) 60%, rgba(20, 20, 20, 0.96) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.18);
+}
+
+.zone-card-local-ml {
+  background:
+    linear-gradient(135deg, rgba(236, 253, 245, 0.88) 0%, rgba(247, 254, 251, 0.94) 60%, rgba(255, 255, 255, 0.96) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.18);
+}
+.dark .zone-card-local-ml {
+  background:
+    linear-gradient(135deg, rgba(6, 78, 59, 0.28) 0%, rgba(18, 26, 23, 0.88) 65%, rgba(20, 20, 20, 0.96) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.2);
+}
+
+.zone-card-ai-vision {
+  background:
+    linear-gradient(135deg, rgba(245, 243, 255, 0.9) 0%, rgba(250, 245, 255, 0.92) 55%, rgba(255, 255, 255, 0.96) 100%);
+  border: 1px solid rgba(139, 92, 246, 0.18);
+}
+.dark .zone-card-ai-vision {
+  background:
+    linear-gradient(135deg, rgba(76, 29, 149, 0.28) 0%, rgba(25, 20, 34, 0.88) 65%, rgba(20, 20, 20, 0.96) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.22);
+}
+
+.zone-card-autofix {
+  background:
+    linear-gradient(135deg, rgba(255, 247, 237, 0.9) 0%, rgba(255, 251, 245, 0.95) 55%, rgba(255, 255, 255, 0.96) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+.dark .zone-card-autofix {
+  background:
+    linear-gradient(135deg, rgba(120, 53, 15, 0.26) 0%, rgba(28, 22, 18, 0.88) 65%, rgba(20, 20, 20, 0.96) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+}
+
+.zone-mode-active {
+  background:
+    linear-gradient(135deg, rgba(244, 247, 255, 0.95) 0%, rgba(255, 250, 245, 0.92) 100%);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.12);
+}
+.dark .zone-mode-active {
+  background:
+    linear-gradient(135deg, rgba(30, 41, 59, 0.45) 0%, rgba(38, 28, 22, 0.4) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.65);
+}
+
 /* Clean Neutral Optical Stage */
 .bg-optical-stage,
 .checkerboard {

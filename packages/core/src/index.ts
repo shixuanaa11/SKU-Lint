@@ -1,5 +1,6 @@
 export type {
   PlatformId,
+  PlatformSummary,
   SlotType,
   Severity,
   EngineLayer,

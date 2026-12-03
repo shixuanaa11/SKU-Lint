@@ -268,13 +268,20 @@ export function DriftDiffWorkbench({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/50 px-4 py-3 text-[13px]">
-        <p className="text-ink-secondary">
-          {zh
-            ? "左侧拖入实拍原图，右侧拖入 AI 生图。点击商品主体可精确锁定跨背景采样点，实时计算 CIEDE2000 色差 (ΔE00)。"
-            : "Drop the real photo on the left and AI render on the right. Click the product on either image to lock a cross-background CIEDE2000 (ΔE00) color sample."}
-        </p>
-        <Button variant="secondary" size="xs" onClick={() => void loadDemoPair()}>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-secondary/50 px-4 py-3.5 text-[13px]">
+        <div className="max-w-2xl space-y-1">
+          <p className="font-medium text-foreground">
+            {zh
+              ? "什么是「AI 生图防漂移对比」？"
+              : "What is AI Drift Diff?"}
+          </p>
+          <p className="leading-relaxed text-ink-secondary">
+            {zh
+              ? "当你用 Midjourney、Flux 或 Photoroom 把实拍图做成 AI 场景图后，将实拍原图放左侧、AI 成图放右侧：本地即时计算主体色差（ΔE00）与构图相似度，还可调用 BYOK 视觉模型逐字核对包装印刷文字、Logo 畸变与凭空增删配件，防止买家因“货不对板”退货。"
+              : "After generating AI lifestyle renders with Midjourney, Flux, or Photoroom, drop the real photo on the left and AI render on the right. Measures subject color shift (CIEDE2000 ΔE00) locally and optionally checks packaging text typos, logo warp, and hallucinated parts via BYOK."}
+          </p>
+        </div>
+        <Button variant="secondary" size="xs" className="shrink-0" onClick={() => void loadDemoPair()}>
           {zh ? "载入演示对比组" : "Load demo pair"}
         </Button>
       </div>
@@ -285,9 +292,9 @@ export function DriftDiffWorkbench({
       </div>
 
       {localResult && (
-        <div className="grid gap-4 rounded-2xl border border-border bg-card p-5 md:grid-cols-3">
-          <div className="space-y-2">
-            <p className="text-[12px] text-muted-foreground">
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="zone-card-summary space-y-2 rounded-2xl p-5">
+            <p className="text-[12px] font-medium text-muted-foreground">
               {zh ? "主体 CIEDE2000 色差 (ΔE00)" : "Subject Color Drift (CIEDE2000 ΔE00)"}
             </p>
             <div className="flex items-baseline gap-2">
@@ -336,8 +343,8 @@ export function DriftDiffWorkbench({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-[12px] text-muted-foreground">
+          <div className="zone-card-local-ml space-y-2 rounded-2xl p-5">
+            <p className="text-[12px] font-medium text-muted-foreground">
               {zh ? "结构特征余弦相似度" : "Structural Similarity"}
             </p>
             <div className="flex items-baseline gap-2">
@@ -345,22 +352,22 @@ export function DriftDiffWorkbench({
                 {(localResult.structuralSimilarity * 100).toFixed(1)}%
               </span>
             </div>
-            <p className="text-[12px] text-muted-foreground">
+            <p className="text-[12px] text-ink-secondary">
               {zh
                 ? `采样模式：${localResult.samplingMode === "point" ? "手动点击取色" : "自动前景主色"}`
                 : `Sampling: ${localResult.samplingMode === "point" ? "Manual point" : "Auto foreground"}`}
             </p>
           </div>
 
-          <div className="flex flex-col justify-between space-y-2">
+          <div className="zone-card-ai-vision flex flex-col justify-between space-y-3 rounded-2xl p-5">
             <div>
               <p className="text-[12px] text-muted-foreground">
-                {zh ? "包装文字与 Logo 深度审计 (L3 BYOK)" : "Packaging Text & Logo Audit (L3 BYOK)"}
+                {zh ? "包装文字与 Logo 逐字核对（需 AI Key）" : "Packaging Text & Logo Check (AI Key)"}
               </p>
               <p className="mt-1 text-[12px] text-ink-secondary">
                 {zh
-                  ? "使用自带 VLM 逐字比对包装印刷文字、Logo 畸变与凭空增删配件。"
-                  : "Use your BYOK vision model to check packaging typos, logo warp, and hallucinated parts."}
+                  ? "用你自己的视觉模型逐字对比两张图上的包装印刷字、容量数字、Logo 变形与凭空增删的配件。"
+                  : "Use your own vision model to compare packaging print, capacity numbers, logo warp, and hallucinated parts."}
               </p>
             </div>
             <Button
@@ -376,8 +383,8 @@ export function DriftDiffWorkbench({
                   ? "正在比对双图…"
                   : "Comparing images…"
                 : zh
-                  ? "运行 L3 包装文字与防漂移 Diff"
-                  : "Run L3 Packaging & Fidelity Diff"}
+                  ? "AI 逐字核对包装文字与 Logo"
+                  : "AI Check Packaging Text & Logo"}
             </Button>
           </div>
         </div>

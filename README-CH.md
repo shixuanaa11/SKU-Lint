@@ -16,7 +16,7 @@
 
 <br />
 
-![SKULint 完整交互流程 Demo](./shots/demo-walkthrough.gif)
+![SKULint 完整交互流程 Demo](./shots/zh/demo-walkthrough.gif)
 
 </div>
 
@@ -26,19 +26,19 @@
 
 上方动图展示了完整操作流程，以下为各核心场景实拍截图：
 
-| 01 · 上架前像素体检（浅色模式） | 一键合规修复（`33 → 94 / 100`） |
+| 01 · 上架前像素体检（真实商品图） | 一键合规修复（`58 → 94 / 100`） |
 | :---: | :---: |
-| ![SKULint 体检工作台 — 浅色模式](./shots/workbench-preflight-light.png) | ![一键合规修复效果](./shots/workbench-autofix.png) |
-| *玫瑰红纯白热力图直观暴露 `RGB(254,254,254)` 背景、1px 边缘触碰、73.6% 主体占比不足与抠图灰边。* | *基于梯度感知连通域算法，自动将外围背景归一为纯白 `RGB(255,255,255)` 并重排主体占比至 87.0%。* |
+| ![SKULint 体检工作台 — 真实商品图检测](./shots/zh/workbench-preflight-light.png) | ![一键合规修复效果](./shots/zh/workbench-autofix.png) |
+| *纯白热力图直观暴露真实手表主图的表耳非纯白背景、694 px 1px 触边裁切与 10.7% 抠图灰边。* | *基于梯度感知连通域算法，自动将背景归一为纯白 `RGB(255,255,255)` 并重排主体占比至 87.1%、留出安全白边。* |
 
-| 暗房审图模式（Darkroom Mode） | 02 · AI 生图防漂移对比（实拍 vs AI 渲染） |
+| 无损 AI 披露元数据写入 & SHA-256 存证（L2） | 02 · AI 生图防漂移对比（实拍 vs AI 渲染） |
 | :---: | :---: |
-| ![SKULint 体检工作台 — 暗房模式](./shots/workbench-preflight-dark.png) | ![AI 生图防漂移工作台](./shots/workbench-drift-diff.png) |
-| *纯净中性灰阶暗房界面，支持主体占比框、安全边距线、4× 放大镜与悬停实时 RGB 取色。* | *双图对比测算 CIEDE2000（`ΔE00`）感知色差与结构相似度，支持可选 L3 包装文字与 Logo 畸变审计。* |
+| ![无损 AI 披露元数据写入与存证](./shots/zh/workbench-disclosure.png) | ![AI 生图防漂移工作台](./shots/zh/workbench-drift-diff.png) |
+| *本地二进制无损写入 Amazon XMP 与 IPTC `compositeSynthetic` 标签，零画质损耗并生成 SHA-256 合规存证回执。* | *双图对比测算 CIEDE2000（`ΔE00`）感知色差与结构相似度，支持可选 L3 包装文字与 Logo 畸变审计。* |
 
 <div align="center">
 
-![五大电商平台规则库与官方文档链接](./shots/rules-marketplace.png)
+![五大电商平台规则库与官方文档链接](./shots/zh/rules-marketplace.png)
 *透明规则库（`/rules`）—— 所有阈值均以版本化 JSON 公开维护，并附带各平台官方原政策文档直达链接。*
 
 </div>
