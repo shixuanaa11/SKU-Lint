@@ -41,7 +41,13 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${geist.variable} ${mono.variable}`}>
-      <body className="ambient-hero-wash min-h-[100dvh] bg-background text-foreground antialiased">
+      <body className="min-h-[100dvh] bg-background text-foreground antialiased">
+        <div aria-hidden="true" className="mesh-atmosphere">
+          <div className="mesh-orb mesh-orb-1" />
+          <div className="mesh-orb mesh-orb-2" />
+          <div className="mesh-orb mesh-orb-3" />
+        </div>
+        <div aria-hidden="true" className="mesh-grain" />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-secondary focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:outline focus:outline-2 focus:outline-ring"
@@ -50,7 +56,7 @@ export default function RootLayout({
         </a>
         <I18nProvider>
           <SiteChrome />
-          <main id="main" className="relative z-10 min-h-[calc(100dvh-60px)]">
+          <main id="main" className="relative z-10 min-h-[calc(100dvh-76px)]">
             {children}
           </main>
         </I18nProvider>

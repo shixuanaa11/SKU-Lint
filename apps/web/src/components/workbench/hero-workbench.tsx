@@ -520,10 +520,10 @@ export function HeroWorkbench() {
   const displayIssues =
     platformFilter === "all"
       ? Array.from(
-          new Map(
-            filteredIssues.map((issue) => [`${issue.platform}:${issue.ruleId}`, issue]),
-          ).values(),
-        )
+        new Map(
+          filteredIssues.map((issue) => [`${issue.platform}:${issue.ruleId}`, issue]),
+        ).values(),
+      )
       : filteredIssues;
 
   const platformSummaries = report?.platformSummaries ?? [];
@@ -601,31 +601,27 @@ export function HeroWorkbench() {
           </div>
         </div>
 
-        {/* Two clear functional mode cards */}
+        {/* Two quiet architectural mode cards */}
         <div
           role="tablist"
           aria-label={zh ? "工作台模式" : "Workbench mode"}
-          className="grid gap-3 sm:grid-cols-2"
+          className="grid gap-2.5 rounded-2xl bg-secondary p-1.5 sm:grid-cols-2"
         >
           {(
             [
               {
                 id: "preflight" as const,
-                step: "01",
                 title: zh ? "五平台合规预检" : "Multi-Platform Pre-Flight",
                 desc: zh
-                  ? "拖入商品图，自动检测纯白底、主体占比、安全白边、分辨率与 AI 披露元数据。"
-                  : "Drop product photos to inspect pure-white BG, framing, safe margins, resolution & AI metadata.",
-                badge: zh ? "免费本地 · 5 平台分开算" : "Free Local · 5 Marketplaces",
+                  ? "对照 Amazon、TikTok、Walmart、GMC、Etsy 排查白底、占比、白边与元数据"
+                  : "Check pure-white BG, framing, margins & metadata across 5 marketplaces",
               },
               {
                 id: "drift" as const,
-                step: "02",
                 title: zh ? "AI 生图防漂移对比" : "AI Render Drift Diff",
                 desc: zh
-                  ? "实拍原图 vs AI 场景图并排比对，查主体偏色 (ΔE00)、包装字乱码与 Logo 畸变。"
-                  : "Compare real photo vs AI render side-by-side for color shift (ΔE00), packaging typos & logo warp.",
-                badge: zh ? "防货不对板退货" : "Prevent 'Not As Described' Returns",
+                  ? "实拍原图 vs AI 成图并排对比，查主体偏色 (ΔE00)、包装文字与 Logo 畸变"
+                  : "Compare real photo vs AI render for color shift (ΔE00), text typos & logo warp",
               },
             ] as const
           ).map((item) => {
@@ -638,33 +634,16 @@ export function HeroWorkbench() {
                 aria-selected={active}
                 onClick={() => setMode(item.id)}
                 className={cn(
-                  "flex flex-col items-start rounded-2xl p-4 text-left transition-all duration-200",
+                  "flex flex-col items-start rounded-[18px] p-4 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                   active
-                    ? "zone-mode-active"
-                    : "border border-border bg-secondary/40 opacity-80 hover:bg-secondary/75 hover:opacity-100",
+                    ? "glass-panel -translate-y-[1px]"
+                    : "glass-panel-subtle opacity-75 hover:opacity-100",
                 )}
               >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "inline-flex h-5 items-center rounded-full px-2 font-mono text-[11px] font-medium",
-                        active
-                          ? "bg-foreground text-background"
-                          : "bg-accent text-muted-foreground",
-                      )}
-                    >
-                      {item.step}
-                    </span>
-                    <span className="text-[14.5px] font-medium text-foreground">
-                      {item.title}
-                    </span>
-                  </div>
-                  <span className="rounded-full bg-background/80 px-2.5 py-0.5 text-[11px] text-muted-foreground">
-                    {item.badge}
-                  </span>
-                </div>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-ink-secondary">
+                <span className="text-[14.5px] font-medium tracking-[-0.015em] text-foreground">
+                  {item.title}
+                </span>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-secondary">
                   {item.desc}
                 </p>
               </button>
@@ -680,12 +659,12 @@ export function HeroWorkbench() {
         />
       ) : (
         <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/45 px-3.5 py-2.5">
+          <div className="glass-panel mb-5 flex flex-wrap items-center justify-between gap-3 rounded-full px-3 py-2">
             <div className="flex flex-wrap items-center gap-3">
               <div
                 role="group"
                 aria-label={copy.slotAria}
-                className="inline-flex items-center rounded-full bg-background/80 p-0.5 text-[13px] border border-border/70"
+                className="inline-flex items-center rounded-full bg-accent/80 p-0.5 text-[13px]"
               >
                 {(
                   [
@@ -822,14 +801,17 @@ export function HeroWorkbench() {
 
           <div className="workbench-split">
             <div className="min-w-0 space-y-3">
-              <OpticalStage
-                file={file}
-                report={report}
-                heatmap={result?.heatmap ?? null}
-                overlays={overlays}
-                onOverlays={setOverlays}
-                busy={busy}
-              />
+              {/* Double-Bezel Machined Frosted Glass Tray Around Neutral Optical Stage */}
+              <div className="glass-bezel rounded-[26px] p-2">
+                <OpticalStage
+                  file={file}
+                  report={report}
+                  heatmap={result?.heatmap ?? null}
+                  overlays={overlays}
+                  onOverlays={setOverlays}
+                  busy={busy}
+                />
+              </div>
 
               {files.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -890,16 +872,29 @@ export function HeroWorkbench() {
               aria-label={copy.title}
               aria-busy={busy}
             >
-              {/* Zone 1: 5-Platform Compliance Overview Card */}
-              <div className="zone-card-summary rounded-2xl p-4" aria-live="polite">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-                    {zh ? "01 · 五大平台通过总览" : "01 · Marketplace Pass Summary"}
-                  </span>
+              {/* Frosted Glass Pass Summary Plate */}
+              <div className="glass-panel rounded-[22px] p-5" aria-live="polite">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      className="tnum text-[42px] font-medium leading-none tracking-[-0.04em] text-foreground"
+                      aria-label={
+                        report
+                          ? `${displayPassed} of ${displayTotal} checks passed`
+                          : "Checks pending"
+                      }
+                    >
+                      {busy || !report ? "—" : `${displayPassed} / ${displayTotal}`}
+                    </span>
+                    <span className="text-[14px] font-normal text-muted-foreground">
+                      {zh ? "项通过" : "passed"}
+                    </span>
+                  </div>
+
                   {report && (
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+                        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium",
                         errorCount > 0
                           ? "bg-red-500/10 text-error"
                           : warningCount > 0
@@ -920,11 +915,11 @@ export function HeroWorkbench() {
                       />
                       {errorCount > 0
                         ? zh
-                          ? `${errorCount} 项高危报错`
+                          ? `${errorCount} 项报错`
                           : `${errorCount} blocking`
                         : warningCount > 0
                           ? zh
-                            ? `${warningCount} 项建议复核`
+                            ? `${warningCount} 项复核`
                             : `${warningCount} review`
                           : zh
                             ? "全部通过"
@@ -933,41 +928,33 @@ export function HeroWorkbench() {
                   )}
                 </div>
 
-                <div className="mt-2.5 flex items-baseline gap-2">
-                  <span
-                    className="tnum text-[38px] font-medium leading-none tracking-[-0.04em] text-foreground"
-                    aria-label={
-                      report
-                        ? `${displayPassed} of ${displayTotal} checks passed`
-                        : "Checks pending"
-                    }
-                  >
-                    {busy || !report ? "—" : `${displayPassed} / ${displayTotal}`}
-                  </span>
-                  <span className="text-[14px] font-normal text-muted-foreground">
-                    {zh ? "项通过" : "checks passed"}
-                  </span>
-                </div>
+                <p className="mt-2 text-[13px] text-ink-secondary">
+                  {busy
+                    ? copy.analyzing
+                    : report
+                      ? copy.summary(errorCount, warningCount, displayPassed)
+                      : copy.uploadPrompt}
+                </p>
 
                 {report && platformSummaries.length > 0 && (
                   <div
                     role="group"
                     aria-label={zh ? "按平台查看通过项" : "Per-platform pass counts"}
-                    className="mt-3.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3"
+                    className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-3"
                   >
                     <button
                       type="button"
                       aria-pressed={platformFilter === "all"}
                       onClick={() => setPlatformFilter("all")}
                       className={cn(
-                        "flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-[12px] transition-all",
+                        "flex items-center justify-between rounded-xl border px-2.5 py-2 text-[12px] transition-all duration-200",
                         platformFilter === "all"
-                          ? "border-foreground/25 bg-foreground font-medium text-background shadow-xs"
-                          : "border-border/80 bg-background/75 text-ink-secondary hover:bg-background hover:text-foreground",
+                          ? "border-transparent bg-primary font-medium text-primary-foreground shadow-xs"
+                          : "border-border/70 bg-background/50 text-ink-secondary hover:bg-background/85 hover:text-foreground",
                       )}
                     >
                       <span>{zh ? "全部" : "All"}</span>
-                      <span className="tnum font-mono text-[11px] opacity-85">
+                      <span className="tnum font-mono text-[12px] opacity-80">
                         {report.passedRules}/{report.evaluatedRules}
                       </span>
                     </button>
@@ -989,10 +976,10 @@ export function HeroWorkbench() {
                             setPlatformFilter(active ? "all" : summary.platform)
                           }
                           className={cn(
-                            "flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-[12px] transition-all",
+                            "flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-[12px] transition-all duration-200",
                             active
-                              ? "border-foreground/30 bg-background font-medium text-foreground shadow-xs"
-                              : "border-border/80 bg-background/70 text-ink-secondary hover:bg-background hover:text-foreground",
+                              ? "border-border-strong bg-background/95 font-medium text-foreground shadow-xs"
+                              : "border-border/70 bg-background/45 text-ink-secondary hover:bg-background/85 hover:text-foreground",
                           )}
                         >
                           <span className="flex min-w-0 items-center gap-1.5">
@@ -1007,7 +994,7 @@ export function HeroWorkbench() {
                                 : PLATFORM_META[summary.platform].short}
                             </span>
                           </span>
-                          <span className="tnum shrink-0 font-mono text-[11px] text-muted-foreground">
+                          <span className="tnum shrink-0 font-mono text-[12px] text-muted-foreground">
                             {summary.passedRules}/{summary.evaluatedRules}
                           </span>
                         </button>
@@ -1015,33 +1002,23 @@ export function HeroWorkbench() {
                     })}
                   </div>
                 )}
-
-                <p className="mt-3 text-[12px] text-muted-foreground">
-                  {busy
-                    ? copy.analyzing
-                    : report
-                      ? zh
-                        ? "点击上方任意平台卡片，可单独筛选该平台的违规详情。"
-                        : "Click any marketplace card above to filter its exact issues below."
-                      : copy.uploadPrompt}
-                </p>
               </div>
 
-              {/* Zone 2: Optional Deep Checks (Distinct Gradients for Free Local vs AI Vision) */}
-              <div className="grid gap-2.5">
-                <div className="zone-card-local-ml flex items-center justify-between gap-3 rounded-2xl p-3.5">
+              {/* Unified Frosted Glass Optional Deep Checks */}
+              <div className="glass-panel divide-y divide-border/75 rounded-[22px] px-4">
+                <div className="flex items-center justify-between gap-3 py-3.5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[13px] font-medium text-foreground">
                         {zh ? "查人物 / 手部" : "Check Person / Hand"}
                       </span>
-                      <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-300">
-                        {zh ? "免费 · 本地运行" : "Free · On-Device"}
+                      <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
+                        {zh ? "免费本地" : "Free local"}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11.5px] leading-snug text-ink-secondary">
+                    <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">
                       {zh
-                        ? "识别是否含真人脸或手部，防止漏标 Amazon AI 人物披露。"
+                        ? "识别是否含人脸或手部，防止漏标 Amazon AI 人物披露。"
                         : "Detects faces or hands locally so you never miss Amazon AI disclosures."}
                     </p>
                   </div>
@@ -1050,7 +1027,7 @@ export function HeroWorkbench() {
                     size="xs"
                     disabled={!report || busy || mpBusy}
                     onClick={() => void handleRunMediaPipe()}
-                    className="shrink-0 rounded-full bg-background/90 hover:bg-background"
+                    className="shrink-0 rounded-full bg-background/80 hover:bg-background"
                   >
                     {mpBusy ? (
                       <Loader2 size={12} className="animate-spin" />
@@ -1067,26 +1044,26 @@ export function HeroWorkbench() {
                   </Button>
                 </div>
 
-                <div className="zone-card-ai-vision flex items-center justify-between gap-3 rounded-2xl p-3.5">
+                <div className="flex items-center justify-between gap-3 py-3.5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[13px] font-medium text-foreground">
                         {zh ? "AI 查促销字 / 水印 / 道具" : "AI Check: Promo Text & Watermarks"}
                       </span>
-                      <span className="rounded-full bg-violet-500/12 px-2 py-0.5 text-[10.5px] font-medium text-violet-700 dark:text-violet-300">
+                      <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
                         {isByokReady(byokConfig)
                           ? zh
                             ? "Key 已就绪"
-                            : "Key Ready"
+                            : "Key ready"
                           : zh
-                            ? "需填自有 Key"
-                            : "Own API Key"}
+                            ? "自有 Key"
+                            : "Own key"}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11.5px] leading-snug text-ink-secondary">
+                    <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">
                       {zh
-                        ? "用你自己的视觉大模型排查 50% OFF 等促销字、水印、假人模特与多余道具。"
-                        : "Uses your vision model key to catch 50% OFF overlays, watermarks, mannequins & props."}
+                        ? "排查 50% OFF 等促销字、水印、假人模特与多余道具。"
+                        : "Catches 50% OFF overlays, watermarks, mannequins & extra props."}
                     </p>
                   </div>
                   <Button
@@ -1094,7 +1071,7 @@ export function HeroWorkbench() {
                     size="xs"
                     disabled={!report || busy || vlmBusy}
                     onClick={() => void handleRunVlmAudit()}
-                    className="shrink-0 rounded-full bg-background/90 hover:bg-background"
+                    className="shrink-0 rounded-full bg-background/80 hover:bg-background"
                   >
                     <Sparkles size={12} />
                     {vlmBusy
@@ -1112,20 +1089,9 @@ export function HeroWorkbench() {
                 </div>
               </div>
 
-              {/* Zone 3: Detailed Issue Ledger */}
-              <div className="flex-1 rounded-2xl border border-border bg-card px-4 py-1">
-                <div className="flex items-center justify-between border-b border-border py-3">
-                  <span className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-                    {zh ? "02 · 检测明细与元数据" : "02 · Findings & Metadata"}
-                  </span>
-                  {report && (
-                    <span className="font-mono text-[11.5px] text-muted-foreground">
-                      {displayIssues.length} {zh ? "项待关注" : "items"}
-                    </span>
-                  )}
-                </div>
-
-                <div className="divide-y divide-border">
+              {/* Frosted Glass Findings Ledger */}
+              <div className="glass-panel flex-1 rounded-[22px] px-5 py-1">
+                <div className="divide-y divide-border/75">
                 {error && (
                   <div role="alert" className="py-5">
                     <p className="flex items-center gap-2 text-[14px] font-medium text-error">
@@ -1409,11 +1375,8 @@ export function HeroWorkbench() {
                 </div>
               </div>
 
-              {/* Zone 4: Action & Auto-Fix Dock */}
-              <div className="zone-card-autofix space-y-2.5 rounded-2xl p-4">
-                <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-                  {zh ? "03 · 修复与导出" : "03 · Fix & Export"}
-                </p>
+              {/* Frosted Glass Action Dock */}
+              <div className="glass-panel space-y-2.5 rounded-[22px] p-4">
                 {report && report.passedRules < report.evaluatedRules && slot === "main" && (
                   <Button
                     variant="primary"
@@ -1459,7 +1422,7 @@ export function HeroWorkbench() {
                   <ArrowDownToLine size={15} />
                   {copy.exportReport}
                 </Button>
-                <p className="pt-0.5 text-center text-[11.5px] text-muted-foreground">
+                <p className="pt-1 text-center text-[12px] text-muted-foreground">
                   {copy.disclaimer}
                 </p>
               </div>

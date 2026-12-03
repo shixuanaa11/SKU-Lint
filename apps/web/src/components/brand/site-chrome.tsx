@@ -55,105 +55,107 @@ export function MonochromeNavbar() {
   }
 
   return (
-    <nav aria-label="Main navigation" className="glass-nav h-[60px] transition-colors">
-      <div className="page-container flex h-full items-center justify-between gap-4">
-        <div className="flex items-center gap-8">
-          <Link
-            href="/"
-            aria-label={copy.homeAria}
-            className="flex items-center gap-2 text-[15px] font-medium tracking-[-0.02em] text-foreground transition-opacity hover:opacity-80"
-          >
-            <Aperture size={20} strokeWidth={1.8} />
-            <span>SKULint</span>
-          </Link>
+    <nav
+      aria-label="Main navigation"
+      className="glass-island mx-auto flex h-[54px] w-full max-w-[1248px] items-center justify-between gap-4 rounded-full px-4 sm:px-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+    >
+      <div className="flex items-center gap-7">
+        <Link
+          href="/"
+          aria-label={copy.homeAria}
+          className="flex items-center gap-2 text-[15px] font-medium tracking-[-0.025em] text-foreground transition-opacity hover:opacity-80"
+        >
+          <Aperture size={19} strokeWidth={1.7} />
+          <span>SKULint</span>
+        </Link>
 
-          <div className="hidden items-center gap-1 md:flex">
-            {navLinks.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/" || pathname === "/lint"
-                  : item.href === "/rules"
-                    ? pathname === "/rules"
-                    : false;
-              return (
+        <div className="hidden items-center gap-1 md:flex">
+          {navLinks.map((item) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/" || pathname === "/lint"
+                : item.href === "/rules"
+                  ? pathname === "/rules"
+                  : false;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "rounded-full px-3.5 py-1.5 text-[13.5px] transition-colors duration-200",
+                  active
+                    ? "bg-accent font-medium text-foreground"
+                    : "text-ink-secondary hover:bg-[var(--hover-fill)] hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1">
+        <CompactLanguageButton />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="rounded-full"
+          onClick={toggleTheme}
+          aria-label={copy.toggleTheme}
+          aria-pressed={dark}
+        >
+          {dark ? <Sun size={15} /> : <Moon size={15} />}
+        </Button>
+        <Button
+          asChild
+          variant="primary"
+          size="sm"
+          className="ml-1 h-8 rounded-full px-4 text-[13px]"
+        >
+          <a href={REPOSITORY} target="_blank" rel="noreferrer">
+            GitHub
+            <ArrowUpRight size={14} />
+          </a>
+        </Button>
+        <Sheet open={menu} onOpenChange={setMenu}>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full md:hidden"
+              aria-label={copy.openNav}
+            >
+              <Menu size={18} />
+            </Button>
+          </SheetTrigger>
+          <SheetContent>
+            <SheetHeader>
+              <SheetTitle>SKULint</SheetTitle>
+              <SheetDescription>{copy.mobileDesc}</SheetDescription>
+            </SheetHeader>
+            <div className="mt-4 flex flex-col gap-1 px-2">
+              {navLinks.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={cn(
-                    "rounded-full px-3 py-1.5 text-[14px] transition-colors duration-150",
-                    active
-                      ? "font-medium text-foreground"
-                      : "text-ink-secondary hover:bg-[var(--hover-fill)] hover:text-foreground",
-                  )}
+                  onClick={() => setMenu(false)}
+                  className="rounded-lg px-3 py-2.5 text-[14px] text-foreground hover:bg-[var(--hover-fill)]"
                 >
                   {item.label}
                 </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <CompactLanguageButton />
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            aria-label={copy.toggleTheme}
-            aria-pressed={dark}
-          >
-            {dark ? <Sun size={16} /> : <Moon size={16} />}
-          </Button>
-          <Button
-            asChild
-            variant="primary"
-            size="sm"
-            className="ml-1 h-8 rounded-full px-4 text-[13px]"
-          >
-            <a href={REPOSITORY} target="_blank" rel="noreferrer">
-              GitHub
-              <ArrowUpRight size={14} />
-            </a>
-          </Button>
-          <Sheet open={menu} onOpenChange={setMenu}>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="md:hidden"
-                aria-label={copy.openNav}
+              ))}
+              <a
+                href={REPOSITORY}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg px-3 py-2.5 text-[14px] text-ink-secondary hover:bg-[var(--hover-fill)]"
               >
-                <Menu size={18} />
-              </Button>
-            </SheetTrigger>
-            <SheetContent>
-              <SheetHeader>
-                <SheetTitle>SKULint</SheetTitle>
-                <SheetDescription>{copy.mobileDesc}</SheetDescription>
-              </SheetHeader>
-              <div className="mt-4 flex flex-col gap-1 px-2">
-                {navLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMenu(false)}
-                    className="rounded-lg px-3 py-2.5 text-[14px] text-foreground hover:bg-[var(--hover-fill)]"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-                <a
-                  href={REPOSITORY}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-lg px-3 py-2.5 text-[14px] text-ink-secondary hover:bg-[var(--hover-fill)]"
-                >
-                  GitHub
-                </a>
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
+                GitHub
+              </a>
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
     </nav>
   );
@@ -162,7 +164,7 @@ export function MonochromeNavbar() {
 export function SiteChrome() {
   return (
     <>
-      <header className="sticky top-0 z-40">
+      <header className="sticky top-3 z-40 px-4 pt-3 sm:px-6">
         <MonochromeNavbar />
       </header>
       <Toaster position="bottom-right" />

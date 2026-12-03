@@ -55,8 +55,7 @@ export function EditorialProof() {
             return (
               <div
                 key={platform}
-                style={{ backgroundImage: meta.cardGradient }}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-secondary p-5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.12)]"
+                className="glass-panel group relative flex flex-col overflow-hidden rounded-[22px] p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5"
               >
                 {/* Top Hairline Brand Accent */}
                 <span

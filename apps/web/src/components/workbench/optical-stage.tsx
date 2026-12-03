@@ -183,7 +183,7 @@ export function OpticalStage({
               : "Hover anywhere to inspect exact RGB values, or toggle diagnostic overlays below.";
 
   return (
-    <div className="optical-stage bg-optical-stage relative h-[min(66vh,620px)] min-h-[440px] w-full overflow-hidden rounded-2xl border border-border">
+    <div className="optical-stage bg-optical-stage relative h-[min(66vh,620px)] min-h-[440px] w-full overflow-hidden rounded-[18px] border border-border/70">
       <div className="pointer-events-none absolute left-4 top-3.5 z-20 max-w-[75%]">
         <span className="glass-hud inline-block rounded-full px-3 py-1 text-[11.5px] leading-snug text-ink-secondary">
           {activeHint}
