@@ -12,11 +12,13 @@ Catch off-white backgrounds (`RGB 254`), framing & margin violations, cutout hal
 
 **English** · [简体中文](./README-CH.md)
 
-[Live Demo](#-demo) · [Core Features](#core-features) · [How It Works](#how-it-works-4-layer-inspection-architecture) · [Supported Marketplaces](#supported-marketplaces) · [Quick Start](#quick-start)
+[Try Live App](https://sku-lint.vercel.app) · [Demo Video](./shots/demo-showcase.mp4) · [Core Features](#core-features) · [How It Works](#how-it-works-4-layer-inspection-architecture) · [Supported Marketplaces](#supported-marketplaces) · [Quick Start](#quick-start)
 
 <br />
 
-![SKULint Interactive Demo Walkthrough](./shots/demo-walkthrough.gif)
+[![SKULint Interactive Demo Walkthrough](./shots/demo-walkthrough.gif)](./shots/demo-showcase.mp4)
+
+**[▶ Watch Full 1080p Demo Video (MP4)](./shots/demo-showcase.mp4)** · **[Open Live Workbench →](https://sku-lint.vercel.app)**
 
 </div>
 
@@ -24,12 +26,12 @@ Catch off-white backgrounds (`RGB 254`), framing & margin violations, cutout hal
 
 ## 🎬 Demo
 
-Watch the end-to-end workflow above, or explore each capability below:
+Watch the interactive preview above (or open the [full 1080p MP4 showcase](./shots/demo-showcase.mp4)), and explore each capability below:
 
-| 01 · Pre-Flight Pixel Diagnostics (Light) | One-Click Auto-Fix (`33 → 94 / 100`) |
+| 01 · Pre-Flight Pixel Diagnostics (`10 / 21 passed`) | One-Click Auto-Fix (`10 / 21 → 14 / 21 passed`) |
 | :---: | :---: |
 | ![Pre-Flight Workbench — Light Mode](./shots/workbench-preflight-light.png) | ![One-Click Auto-Fix Result](./shots/workbench-autofix.png) |
-| *Crimson Pure-White Heatmap exposes `RGB(254,254,254)` background, 1px edge touches, 73.6% subject fill, and cutout halos.* | *Gradient-aware flood-fill snaps the connected background to pure `RGB(255,255,255)` and reframes the product to 87.0% fill.* |
+| *Checks Amazon, TikTok Shop, Walmart, GMC & Etsy in one pass. Magenta Pure-White Heatmap exposes `RGB(254,254,254)` background (`100%` non-white) and `4,092 px` 1px frame touches.* | *Gradient-aware flood-fill snaps the connected background to pure `RGB(255,255,255)` while preserving product edges, re-runs all 5 marketplace rulesets, and downloads the compliant output.* |
 
 | Darkroom Inspection Mode | 02 · AI Drift Diff (Real vs. AI Render) |
 | :---: | :---: |
