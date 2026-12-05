@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Aperture, ArrowUpRight, Menu, Moon, Sun } from "lucide-react";
+import { Aperture, ArrowUpRight, Menu, Moon, Sparkles, Sun } from "lucide-react";
+import { CustomWorkflowModal } from "@/components/brand/custom-workflow-modal";
 import { CompactLanguageButton } from "@/components/language-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +20,7 @@ import { useI18n } from "@/lib/i18n/provider";
 import { UI_COPY } from "@/lib/i18n/ui";
 import { cn } from "@/lib/utils";
 
-export const REPOSITORY = "https://github.com/shixuanaa11/SKULint";
+export const REPOSITORY = "https://github.com/shixuanaa11/SKU-Lint";
 
 export function MonochromeNavbar() {
   const pathname = usePathname();
@@ -27,6 +28,7 @@ export function MonochromeNavbar() {
   const copy = UI_COPY[locale].nav;
   const [dark, setDark] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
 
   const navLinks = [
     { label: copy.workbench, href: "/" },
@@ -96,6 +98,15 @@ export function MonochromeNavbar() {
       </div>
 
       <div className="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="sm"
+          className="hidden h-8 rounded-full px-3.5 text-[12.5px] sm:inline-flex"
+          onClick={() => setCustomOpen(true)}
+        >
+          <Sparkles size={13} />
+          {copy.customWorkflow}
+        </Button>
         <CompactLanguageButton />
         <Button
           variant="ghost"
@@ -145,6 +156,16 @@ export function MonochromeNavbar() {
                   {item.label}
                 </Link>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenu(false);
+                  setCustomOpen(true);
+                }}
+                className="rounded-lg px-3 py-2.5 text-left text-[14px] font-medium text-foreground hover:bg-[var(--hover-fill)]"
+              >
+                {copy.customWorkflow}
+              </button>
               <a
                 href={REPOSITORY}
                 target="_blank"
@@ -157,6 +178,7 @@ export function MonochromeNavbar() {
           </SheetContent>
         </Sheet>
       </div>
+      <CustomWorkflowModal open={customOpen} onOpenChange={setCustomOpen} />
     </nav>
   );
 }

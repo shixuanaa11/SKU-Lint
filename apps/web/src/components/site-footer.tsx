@@ -1,15 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Aperture } from "lucide-react";
+import { CustomWorkflowModal } from "@/components/brand/custom-workflow-modal";
 import { useI18n } from "@/lib/i18n/provider";
 import { UI_COPY } from "@/lib/i18n/ui";
 
-const repository = "https://github.com/shixuanaa11/SKULint";
+const repository = "https://github.com/shixuanaa11/SKU-Lint";
 
 export function SiteFooter() {
   const { locale } = useI18n();
   const copy = UI_COPY[locale].landing.footer;
+  const [customOpen, setCustomOpen] = useState(false);
 
   return (
     <footer className="border-t border-border">
@@ -22,7 +25,14 @@ export function SiteFooter() {
           <span>SKULint</span>
         </Link>
         <span>{copy.copyright}</span>
-        <div className="flex gap-6">
+        <div className="flex flex-wrap gap-6">
+          <button
+            type="button"
+            onClick={() => setCustomOpen(true)}
+            className="cursor-pointer font-medium text-foreground hover:opacity-75"
+          >
+            {copy.custom}
+          </button>
           <a href={repository} target="_blank" rel="noreferrer" className="hover:text-foreground">
             GitHub
           </a>
@@ -42,6 +52,7 @@ export function SiteFooter() {
           </a>
         </div>
       </div>
+      <CustomWorkflowModal open={customOpen} onOpenChange={setCustomOpen} />
     </footer>
   );
 }

@@ -16,7 +16,7 @@ import { PLATFORM_META } from "@/lib/platforms";
 import { PlatformIcon } from "@/components/brand/platform-icon";
 import { DevTerminalTabs } from "./dev-terminal-tabs";
 
-const repository = "https://github.com/shixuanaa11/SKULint";
+const repository = "https://github.com/shixuanaa11/SKU-Lint";
 
 const selectedRules = {
   amazon: ["px_pure_white", "px_fill_ratio", "fmt_resolution"],
@@ -55,7 +55,7 @@ export function EditorialProof() {
             return (
               <div
                 key={platform}
-                className="glass-panel group relative flex flex-col overflow-hidden rounded-[22px] p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5"
+                className="glass-panel group relative flex flex-col overflow-hidden rounded-2xl p-5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5"
               >
                 {/* Top Hairline Brand Accent */}
                 <span
