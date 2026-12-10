@@ -133,7 +133,7 @@ export default function OpenGraphImage() {
               </div>
             ))}
           </div>
-          <span style={{ fontSize: "18px", color: "#71717a" }}>sku-lint.vercel.app</span>
+          <span style={{ fontSize: "18px", color: "#71717a" }}>www.sku-lint.cn</span>
         </div>
       </div>
     ),

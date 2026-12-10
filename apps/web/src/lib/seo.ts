@@ -2,7 +2,7 @@ import { PLATFORM_ORDER, RULE_SETS, type PlatformId } from "@skulint/core";
 import { PLATFORM_META } from "@/lib/platforms";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://sku-lint.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.sku-lint.cn"
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "SKULint";

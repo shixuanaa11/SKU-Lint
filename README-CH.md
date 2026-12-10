@@ -12,13 +12,13 @@
 
 [English](./README.md) · **简体中文**
 
-[在线免费体验](https://sku-lint.vercel.app) · [1080p 演示视频](./shots/zh/demo-showcase.mp4) · [核心功能](#核心功能) · [核心机制](#核心机制四层检测架构) · [支持平台](#支持平台与官方文档) · [快速开始](#快速开始)
+[在线免费体验](https://www.sku-lint.cn) · [1080p 演示视频](./shots/zh/demo-showcase.mp4) · [核心功能](#核心功能) · [核心机制](#核心机制四层检测架构) · [支持平台](#支持平台与官方文档) · [快速开始](#快速开始)
 
 <br />
 
 [![SKULint 完整交互流程 Demo](./shots/zh/demo-walkthrough.gif)](./shots/zh/demo-showcase.mp4)
 
-**[▶ 观看完整 1080p 高清演示视频 (MP4)](./shots/zh/demo-showcase.mp4)** · **[立即在线体验 →](https://sku-lint.vercel.app)**
+**[▶ 观看完整 1080p 高清演示视频 (MP4)](./shots/zh/demo-showcase.mp4)** · **[立即在线体验 →](https://www.sku-lint.cn)**
 
 </div>
 

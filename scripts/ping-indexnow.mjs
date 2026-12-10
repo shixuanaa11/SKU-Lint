@@ -8,7 +8,7 @@
  */
 
 const INDEXNOW_KEY = "7a3f9c2e8b144d6a9f0c5e2b8a41d7e3";
-const SITE_URL = (process.env.SITE_URL || "https://sku-lint.vercel.app").replace(/\/+$/, "");
+const SITE_URL = (process.env.SITE_URL || "https://www.sku-lint.cn").replace(/\/+$/, "");
 const host = new URL(SITE_URL).host;
 
 const urlList = [

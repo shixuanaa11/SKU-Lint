@@ -12,13 +12,13 @@ Catch off-white backgrounds (`RGB 254`), framing & margin violations, cutout hal
 
 **English** · [简体中文](./README-CH.md)
 
-[Try Live App](https://sku-lint.vercel.app) · [Demo Video](./shots/demo-showcase.mp4) · [Core Features](#core-features) · [How It Works](#how-it-works-4-layer-inspection-architecture) · [Supported Marketplaces](#supported-marketplaces) · [Quick Start](#quick-start)
+[Try Live App](https://www.sku-lint.cn) · [Demo Video](./shots/demo-showcase.mp4) · [Core Features](#core-features) · [How It Works](#how-it-works-4-layer-inspection-architecture) · [Supported Marketplaces](#supported-marketplaces) · [Quick Start](#quick-start)
 
 <br />
 
 [![SKULint Interactive Demo Walkthrough](./shots/demo-walkthrough.gif)](./shots/demo-showcase.mp4)
 
-**[▶ Watch Full 1080p Demo Video (MP4)](./shots/demo-showcase.mp4)** · **[Open Live Workbench →](https://sku-lint.vercel.app)**
+**[▶ Watch Full 1080p Demo Video (MP4)](./shots/demo-showcase.mp4)** · **[Open Live Workbench →](https://www.sku-lint.cn)**
 
 </div>
 
