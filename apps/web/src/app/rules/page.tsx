@@ -1,12 +1,28 @@
 import type { Metadata } from "next";
 import { RulesContent } from "@/components/rules/rules-content";
+import { JsonLd } from "@/components/seo/json-ld";
+import { buildRulesIndexJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Rule reference",
+  title: "2026 E-Commerce Product Image Compliance Rulebook",
   description:
-    "The deterministic 2026 image rules run by SKULint, grouped by marketplace with severity, slot and policy notes.",
+    "Deterministic 2026 product image requirements for Amazon, TikTok Shop, Walmart, Google Merchant Center (including the 2027 500×500 rule), and Etsy — with exact thresholds and official policy citations.",
+  alternates: {
+    canonical: "/rules",
+  },
+  openGraph: {
+    title: "2026 Marketplace Product Image Rulebook · SKULint",
+    description:
+      "Exact thresholds, severity, slot rules, and official policy links for Amazon, TikTok Shop, Walmart, GMC, and Etsy.",
+    url: "/rules",
+  },
 };
 
 export default function RulesPage() {
-  return <RulesContent />;
+  return (
+    <>
+      <JsonLd data={buildRulesIndexJsonLd()} />
+      <RulesContent />
+    </>
+  );
 }

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/provider";
 import { platformNotes, rulePolicyText, ruleTitle } from "@/lib/i18n/rules";
 import { PLATFORM_META } from "@/lib/platforms";
+import { PLATFORM_SEO_PROFILES } from "@/lib/seo";
 import { PlatformIcon } from "@/components/brand/platform-icon";
 
 export function RulesContent() {
@@ -108,7 +109,12 @@ export function RulesContent() {
                           <PlatformIcon platform={platform} size={18} />
                         </span>
                         <h2 className="text-[22px] font-medium tracking-[-0.02em] text-foreground">
-                          {set.label}
+                          <Link
+                            href={`/rules/${PLATFORM_SEO_PROFILES[platform].slug}`}
+                            className="hover:underline"
+                          >
+                            {set.label}
+                          </Link>
                         </h2>
                         <span className="font-mono text-[12px] text-muted-foreground">
                           v{set.version}

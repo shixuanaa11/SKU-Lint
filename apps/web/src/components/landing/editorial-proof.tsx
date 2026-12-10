@@ -13,10 +13,11 @@ import { useI18n } from "@/lib/i18n/provider";
 import { ruleTitle } from "@/lib/i18n/rules";
 import { UI_COPY } from "@/lib/i18n/ui";
 import { PLATFORM_META } from "@/lib/platforms";
+import { PLATFORM_SEO_PROFILES } from "@/lib/seo";
 import { PlatformIcon } from "@/components/brand/platform-icon";
 import { DevTerminalTabs } from "./dev-terminal-tabs";
 
-const repository = "https://github.com/shixuanaa11/SKU-Lint";
+const repository = "https://github.com/shixuanaa11/SKULint";
 
 const selectedRules = {
   amazon: ["px_pure_white", "px_fill_ratio", "fmt_resolution"],
@@ -83,7 +84,12 @@ export function EditorialProof() {
                     <PlatformIcon platform={platform} size={16} />
                   </span>
                   <h3 className="text-[15px] font-medium text-foreground">
-                    {platform === "gmc" ? "GMC 2027" : RULE_SETS[platform].label}
+                    <Link
+                      href={`/rules/${PLATFORM_SEO_PROFILES[platform].slug}`}
+                      className="hover:underline"
+                    >
+                      {platform === "gmc" ? "GMC 2027" : RULE_SETS[platform].label}
+                    </Link>
                   </h3>
                 </div>
                 <ul className="relative z-10 mt-4 flex-1 space-y-2.5 text-[13px] leading-relaxed text-ink-secondary">

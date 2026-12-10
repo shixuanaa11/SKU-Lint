@@ -7,7 +7,7 @@ import { CustomWorkflowModal } from "@/components/brand/custom-workflow-modal";
 import { useI18n } from "@/lib/i18n/provider";
 import { UI_COPY } from "@/lib/i18n/ui";
 
-const repository = "https://github.com/shixuanaa11/SKU-Lint";
+const repository = "https://github.com/shixuanaa11/SKULint";
 
 export function SiteFooter() {
   const { locale } = useI18n();
@@ -39,6 +39,9 @@ export function SiteFooter() {
           <Link href="/rules" className="hover:text-foreground">
             {copy.rules}
           </Link>
+          <a href="/llms.txt" className="hover:text-foreground">
+            llms.txt
+          </a>
           <Link href="/#privacy" className="hover:text-foreground">
             {copy.privacy}
           </Link>

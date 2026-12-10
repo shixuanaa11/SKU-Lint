@@ -1,0 +1,62 @@
+{
+  "schema": "skulint.catalog.prohibited.v1",
+  "marketplace": "amazon_us",
+  "version": "2026.12",
+  "description": "High-risk pesticide, antimicrobial, medical, and restricted claim triggers commonly causing Amazon listing suppression or Flat File rejections.",
+  "categories": [
+    {
+      "id": "pesticide_antimicrobial",
+      "label": "Pesticide & Antimicrobial Claims (EPA Trigger)",
+      "labelZh": "农药与抗菌宣称（极易触发 EPA 农药审核下架）",
+      "severity": "error",
+      "policyUrl": "https://sellercentral.amazon.com/help/hub/reference/external/G202115120",
+      "terms": [
+        { "term": "antibacterial", "safeAlternative": "easy to clean / hygienic design", "safeAlternativeZh": "易清洁 / 卫生设计" },
+        { "term": "antimicrobial", "safeAlternative": "odor-reducing / washable surface", "safeAlternativeZh": "易水洗表面" },
+        { "term": "anti-bacterial", "safeAlternative": "easy to clean", "safeAlternativeZh": "易清洁" },
+        { "term": "anti-fungal", "safeAlternative": "breathable / quick-dry", "safeAlternativeZh": "透气 / 速干" },
+        { "term": "antifungal", "safeAlternative": "breathable / quick-dry", "safeAlternativeZh": "透气 / 速干" },
+        { "term": "mold resistant", "safeAlternative": "quick-drying / moisture-wicking", "safeAlternativeZh": "速干 / 排湿" },
+        { "term": "mildew resistant", "safeAlternative": "quick-drying / easy to wipe", "safeAlternativeZh": "速干 / 易擦拭" },
+        { "term": "kill germs", "safeAlternative": "keeps surfaces tidy", "safeAlternativeZh": "保持表面整洁" },
+        { "term": "kills bacteria", "safeAlternative": "washable and reusable", "safeAlternativeZh": "可水洗重复使用" },
+        { "term": "disinfect", "safeAlternative": "clean / refresh", "safeAlternativeZh": "清洁 / 焕新" },
+        { "term": "sanitize", "safeAlternative": "clean / rinse", "safeAlternativeZh": "清洁 / 冲洗" },
+        { "term": "pest repellent", "safeAlternative": "outdoor garden accessory (avoid pest claims unless EPA registered)", "safeAlternativeZh": "户外配件（无 EPA 注册严禁驱虫宣称）" },
+        { "term": "mosquito repellent", "safeAlternative": "outdoor camping accessory (requires EPA registration)", "safeAlternativeZh": "户外露营配件（需 EPA 注册）" },
+        { "term": "uv sterilization", "safeAlternative": "UV-C device (requires EPA establishment number)", "safeAlternativeZh": "需 EPA 设施号，普通商品勿提杀菌" },
+        { "term": "insect proof", "safeAlternative": "sealed storage / fine mesh", "safeAlternativeZh": "密封收纳 / 细密网孔" }
+      ]
+    },
+    {
+      "id": "medical_fda",
+      "label": "Unapproved Medical & FDA Claims",
+      "labelZh": "医疗功效与 FDA 违规宣称",
+      "severity": "error",
+      "policyUrl": "https://sellercentral.amazon.com/help/hub/reference/external/G200164490",
+      "terms": [
+        { "term": "fda approved", "safeAlternative": "food-grade material / third-party tested", "safeAlternativeZh": "食品级材质 / 第三方检测" },
+        { "term": "cure", "safeAlternative": "support daily comfort", "safeAlternativeZh": "支持日常舒适体验" },
+        { "term": "treat", "safeAlternative": "soothe / help manage everyday discomfort", "safeAlternativeZh": "舒缓日常不适" },
+        { "term": "prevent disease", "safeAlternative": "support general wellness", "safeAlternativeZh": "支持日常健康" },
+        { "term": "anti-inflammatory", "safeAlternative": "soothing / calming comfort", "safeAlternativeZh": "舒缓放松" },
+        { "term": "heal", "safeAlternative": "comfort / cushion", "safeAlternativeZh": "舒适承托" },
+        { "term": "clinical grade", "safeAlternative": "professional quality / durable", "safeAlternativeZh": "专业品质 / 耐用" }
+      ]
+    },
+    {
+      "id": "promo_prohibited",
+      "label": "Promotional & Time-Sensitive Copy Violations",
+      "labelZh": "促销与夸大时效词（违反 Listing 规范）",
+      "severity": "warning",
+      "policyUrl": "https://sellercentral.amazon.com/help/hub/reference/external/GYTR6SYGFA5E3EQC",
+      "terms": [
+        { "term": "best seller", "safeAlternative": "popular choice / customer favorite", "safeAlternativeZh": "人气之选" },
+        { "term": "free shipping", "safeAlternative": "remove from listing copy", "safeAlternativeZh": "从文案中直接删除" },
+        { "term": "100% guarantee", "safeAlternative": "responsive customer support", "safeAlternativeZh": "贴心售后支持" },
+        { "term": "cheapest", "safeAlternative": "great value / budget-friendly", "safeAlternativeZh": "高性价比" },
+        { "term": "on sale", "safeAlternative": "remove from listing copy", "safeAlternativeZh": "从文案中直接删除" }
+      ]
+    }
+  ]
+}

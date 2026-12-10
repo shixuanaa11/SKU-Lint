@@ -168,8 +168,12 @@
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.55;
+    caret-color: var(--foreground);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+  a {
+    text-underline-offset: 3px;
   }
   button,
   a,
@@ -309,23 +313,8 @@
   background: radial-gradient(circle at 50% 50%, rgba(129, 140, 248, 0.14), rgba(45, 212, 191, 0.06) 58%, transparent 76%);
 }
 
-/* Subtle Fixed Optical Film-Grain Overlay (Breaks Digital Flatness) */
-.mesh-grain {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0.028;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 200px 200px;
-}
-.dark .mesh-grain {
-  opacity: 0.04;
-}
-
 /* ==========================================================================
-   TRUE MULTI-LAYER FROSTED GLASS & DOUBLE-BEZEL SURFACES
+   TRUE FROSTED GLASS ARCHITECTURAL SURFACES (Web Glassmorphism Approximation)
    ========================================================================== */
 
 /* Detached Floating Glass Island Navbar */
@@ -333,11 +322,10 @@
   background: var(--glass-bg-strong);
   backdrop-filter: blur(26px) saturate(190%);
   -webkit-backdrop-filter: blur(26px) saturate(190%);
-  border: 1px solid var(--glass-border);
   box-shadow:
-    0 12px 34px -16px rgba(15, 23, 42, 0.18),
-    0 0 0 1px var(--glass-ring),
-    inset 0 1px 0 var(--glass-highlight);
+    0 10px 30px -14px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--glass-border);
 }
 
 .glass-nav {
@@ -347,39 +335,46 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* Primary Elevated Frosted Glass Panel */
-.glass-panel {
+/* Unified Architectural Frosted Glass Workbench Window */
+.glass-studio {
   background: var(--glass-bg);
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
-  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(30px) saturate(190%);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
   box-shadow:
-    var(--glass-shadow),
-    0 0 0 1px var(--glass-ring),
-    inset 0 1px 0 var(--glass-highlight);
+    0 24px 64px -28px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--glass-border);
+}
+.dark .glass-studio {
+  box-shadow:
+    0 30px 76px -22px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--glass-border);
 }
 
-/* Secondary Recessed Glass Well */
+/* Secondary Frosted Panel (Elevation declared once via soft shadow + inner refraction) */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  box-shadow:
+    0 14px 36px -20px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--glass-border);
+}
+.dark .glass-panel {
+  box-shadow:
+    0 18px 44px -18px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--glass-border);
+}
+
+/* Recessed Glass Well */
 .glass-panel-subtle {
   background: var(--glass-bg-subtle);
   backdrop-filter: blur(18px) saturate(165%);
   -webkit-backdrop-filter: blur(18px) saturate(165%);
-  border: 1px solid var(--glass-border);
-  box-shadow:
-    0 0 0 1px var(--glass-ring),
-    inset 0 1px 0 var(--glass-highlight);
-}
-
-/* Double-Bezel Machined Glass Frame (Wraps Neutral Optical Stage) */
-.glass-bezel {
-  background: var(--glass-bg-subtle);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow:
-    var(--glass-shadow),
-    0 0 0 1px var(--glass-ring),
-    inset 0 1px 0 var(--glass-highlight);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 /* Floating Canvas HUD & Modals */
@@ -387,28 +382,26 @@
   background: var(--glass-bg-strong);
   backdrop-filter: blur(24px) saturate(190%);
   -webkit-backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid var(--glass-border);
   box-shadow:
-    0 12px 32px -10px rgba(15, 23, 42, 0.16),
-    0 0 0 1px var(--glass-ring),
-    inset 0 1px 0 var(--glass-highlight);
+    0 10px 28px -10px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--glass-border);
 }
 
 .glass-modal {
   background: var(--popover);
   backdrop-filter: blur(30px) saturate(190%);
   -webkit-backdrop-filter: blur(30px) saturate(190%);
-  border: 1px solid var(--glass-border);
   box-shadow:
-    0 28px 72px -18px rgba(15, 23, 42, 0.24),
-    0 0 0 1px var(--glass-ring),
-    inset 0 1px 0 var(--glass-highlight);
+    0 28px 72px -18px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--glass-border);
 }
 .dark .glass-modal {
   box-shadow:
     0 32px 80px -16px rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 /* Strictly Neutral Optical Stage Interior */
@@ -562,9 +555,9 @@
 @media (prefers-reduced-transparency: reduce) {
   .glass-island,
   .glass-nav,
+  .glass-studio,
   .glass-panel,
   .glass-panel-subtle,
-  .glass-bezel,
   .glass-hud,
   .glass-modal {
     backdrop-filter: none;

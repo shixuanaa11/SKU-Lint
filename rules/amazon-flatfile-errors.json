@@ -1,0 +1,98 @@
+{
+  "schema": "skulint.catalog.flatfile_errors.v1",
+  "marketplace": "amazon",
+  "version": "2026.12",
+  "description": "Plain-language diagnostics and fix actions for the most frequent Amazon Flat File / Inventory Template upload error codes.",
+  "errors": [
+    {
+      "code": "8541",
+      "name": "Single Matching Error (Catalog Attribute Conflict)",
+      "nameZh": "单品属性冲突（与亚马逊目录已有 ASIN 数据不一致）",
+      "severity": "error",
+      "plainCauseZh": "你表格里填写的 Brand、Color、Size 或 Item Name 与该 UPC/EAN/ASIN 在亚马逊系统里锁定的属性不一致。",
+      "fixStepsZh": [
+        "检查报错日志提示的冲突字段（如 brand_name / color_name / item_name），确认是否与亚马逊现有值完全一致；",
+        "如果是跟卖或同条码，将表格字段改为报错提示中的 Amazon 现有值；",
+        "如果是自有品牌被篡改或误匹配，准备带条码的实物实拍图开 Case 申诉刷新目录属性。"
+      ]
+    },
+    {
+      "code": "8542",
+      "name": "Multiple Matching Error",
+      "nameZh": "多重匹配错误（一个条码对应了多个 ASIN）",
+      "severity": "error",
+      "plainCauseZh": "你填入的 UPC/EAN 或 Manufacturer Part Number 同时匹配到了亚马逊系统里的多个 ASIN。",
+      "fixStepsZh": [
+        "核对 External Product ID（UPC/EAN）是否填错或重复使用；",
+        "如果确认无误，改用精确 ASIN 上传，或通过 GS1 证书开 Case 解绑错误关联。"
+      ]
+    },
+    {
+      "code": "5665",
+      "name": "Brand Name Approval Required",
+      "nameZh": "品牌名未通过白名单审批",
+      "severity": "error",
+      "plainCauseZh": "填写的品牌名既未完成品牌备案（Brand Registry），也未获得 5665 品牌白名单豁免。",
+      "fixStepsZh": [
+        "无品牌商品将 brand_name 改为 Generic；",
+        "自有品牌需先拍摄印有永久品牌 Logo 的产品及包装实拍图，在后台提交 5665 申请。"
+      ]
+    },
+    {
+      "code": "8560",
+      "name": "Missing Required Attributes / Invalid Product ID",
+      "nameZh": "必填项缺失或 Product ID 无效",
+      "severity": "error",
+      "plainCauseZh": "必填列留空、或 Product ID 与 Product ID Type 不匹配（例如填了 13 位 EAN 却选了 UPC）。",
+      "fixStepsZh": [
+        "核对 external_product_id 位数与 external_product_id_type 是否一致（UPC 12位 / EAN 13位）；",
+        "检查同行的必填列（item_type / feed_product_type / brand_name）是否有空值或非法枚举值。"
+      ]
+    },
+    {
+      "code": "8572",
+      "name": "GS1 Barcode / Brand Mismatch",
+      "nameZh": "UPC/EAN 条码与品牌在 GS1 数据库不匹配",
+      "severity": "error",
+      "plainCauseZh": "使用的第三方低价 UPC 不是从 GS1 官方购买，或条码归属公司与品牌备案主体不一致。",
+      "fixStepsZh": [
+        "更换为 GS1 官方归属本公司的有效条码；",
+        "或直接申请 GTIN 豁免（GTIN Exemption）后留空条码列重新上传。"
+      ]
+    },
+    {
+      "code": "8016",
+      "name": "Insufficient Variation Data",
+      "nameZh": "父子变体关系数据不完整",
+      "severity": "error",
+      "plainCauseZh": "子体缺少 variation_theme 对应的属性列（如选了 SizeColor 却只填了 Color 没填 Size），或父子体的 variation_theme 不一致。",
+      "fixStepsZh": [
+        "确保父体与所有子体的 variation_theme 完全一致；",
+        "父体行清空 size/color/price/quantity，仅保留 parent_child=Parent；",
+        "所有子体行补齐 parent_sku、relationship_type=Variation 及对应的变体属性列。"
+      ]
+    },
+    {
+      "code": "99001",
+      "name": "Missing Required Value for Conditional Field",
+      "nameZh": "条件必填字段缺失",
+      "severity": "error",
+      "plainCauseZh": "某列填了值，触发了关联列的必填校验（如填了 battery_cell_composition 但漏填 batteries_required）。",
+      "fixStepsZh": [
+        "对照 Valid Values 页签检查报错列名，补全关联必填字段；",
+        "如果不适用该属性，将触发列和关联列一并清空。"
+      ]
+    },
+    {
+      "code": "90009",
+      "name": "Invalid Template Header / Corrupted Sheet",
+      "nameZh": "模板表头被破坏或版本过旧",
+      "severity": "error",
+      "plainCauseZh": "增删了列、改动了前 3 行表头，或使用了过期类目模板（切忌把 Flat File 丢给大模型直接重写整表）。",
+      "fixStepsZh": [
+        "在 Seller Central 重新下载最新类目模板；",
+        "只复制粘贴第 4 行起的数据区，严禁修改前 3 行系统字段名与隐藏 Valid Values 表。"
+      ]
+    }
+  ]
+}

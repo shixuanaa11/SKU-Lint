@@ -268,7 +268,7 @@ export function DriftDiffWorkbench({
 
   return (
     <div className="space-y-6">
-      <div className="glass-panel flex flex-wrap items-start justify-between gap-3 rounded-[22px] px-5 py-4 text-[13px]">
+      <div className="glass-panel flex flex-wrap items-start justify-between gap-3 rounded-2xl px-5 py-4 text-[13px]">
         <div className="max-w-2xl space-y-1">
           <p className="font-medium text-foreground">
             {zh
@@ -293,7 +293,7 @@ export function DriftDiffWorkbench({
 
       {localResult && (
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="glass-panel space-y-2 rounded-[22px] p-5">
+          <div className="glass-panel space-y-2 rounded-2xl p-5">
             <p className="text-[12px] font-medium text-muted-foreground">
               {zh ? "主体 CIEDE2000 色差 (ΔE00)" : "Subject Color Drift (CIEDE2000 ΔE00)"}
             </p>
@@ -343,7 +343,7 @@ export function DriftDiffWorkbench({
             </div>
           </div>
 
-          <div className="glass-panel space-y-2 rounded-[22px] p-5">
+          <div className="glass-panel space-y-2 rounded-2xl p-5">
             <p className="text-[12px] font-medium text-muted-foreground">
               {zh ? "结构特征余弦相似度" : "Structural Similarity"}
             </p>
@@ -359,7 +359,7 @@ export function DriftDiffWorkbench({
             </p>
           </div>
 
-          <div className="glass-panel flex flex-col justify-between space-y-3 rounded-[22px] p-5">
+          <div className="glass-panel flex flex-col justify-between space-y-3 rounded-2xl p-5">
             <div>
               <p className="text-[12px] text-muted-foreground">
                 {zh ? "包装文字与 Logo 逐字核对（需 AI Key）" : "Packaging Text & Logo Check (AI Key)"}
