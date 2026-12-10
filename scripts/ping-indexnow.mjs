@@ -13,7 +13,6 @@ const host = new URL(SITE_URL).host;
 
 const urlList = [
   `${SITE_URL}/`,
-  `${SITE_URL}/zh`,
   `${SITE_URL}/lint`,
   `${SITE_URL}/rules`,
   `${SITE_URL}/rules/amazon`,

@@ -11,36 +11,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "weekly",
       priority: 1.0,
-      alternates: {
-        languages: {
-          en: SITE_URL,
-          "zh-CN": `${SITE_URL}/zh`,
-        },
-      },
     },
     {
-      url: `${SITE_URL}/zh`,
+      url: `${SITE_URL}/lint`,
       lastModified,
       changeFrequency: "weekly",
       priority: 0.95,
-      alternates: {
-        languages: {
-          en: SITE_URL,
-          "zh-CN": `${SITE_URL}/zh`,
-        },
-      },
     },
     {
       url: `${SITE_URL}/rules`,
       lastModified,
       changeFrequency: "weekly",
       priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/lint`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
     },
   ];
 

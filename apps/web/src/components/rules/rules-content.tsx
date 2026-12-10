@@ -76,7 +76,7 @@ export function RulesContent() {
                 {r.note}
               </p>
               <Button asChild variant="primary" size="sm" className="mt-5 rounded-full">
-                <Link href="/">
+                <Link href="/lint">
                   {t.common.runCheck}
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>

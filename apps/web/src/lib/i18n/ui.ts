@@ -2,6 +2,7 @@ import type { Locale } from "./types";
 
 const en = {
   nav: {
+    home: "Home",
     workbench: "Workbench",
     rules: "Rules",
     pricing: "Pricing",
@@ -202,6 +203,7 @@ const en = {
 
 const zh: typeof en = {
   nav: {
+    home: "首页",
     workbench: "工作台",
     rules: "规则库",
     pricing: "定价",

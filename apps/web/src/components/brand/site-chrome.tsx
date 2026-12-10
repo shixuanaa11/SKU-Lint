@@ -31,7 +31,8 @@ export function MonochromeNavbar() {
   const [customOpen, setCustomOpen] = useState(false);
 
   const navLinks = [
-    { label: copy.workbench, href: "/" },
+    { label: copy.home, href: "/" },
+    { label: copy.workbench, href: "/lint" },
     { label: copy.rules, href: "/rules" },
   ];
 
@@ -75,10 +76,12 @@ export function MonochromeNavbar() {
           {navLinks.map((item) => {
             const active =
               item.href === "/"
-                ? pathname === "/" || pathname === "/lint"
-                : item.href === "/rules"
-                  ? pathname === "/rules"
-                  : false;
+                ? pathname === "/"
+                : item.href === "/lint"
+                  ? pathname === "/lint"
+                  : item.href === "/rules"
+                    ? pathname === "/rules" || pathname.startsWith("/rules/")
+                    : false;
             return (
               <Link
                 key={item.href}
