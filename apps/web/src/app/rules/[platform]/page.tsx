@@ -9,6 +9,7 @@ import { SeverityBadge } from "@/components/severity-badge";
 import { SiteFooter } from "@/components/site-footer";
 import { PLATFORM_META } from "@/lib/platforms";
 import {
+  DEFAULT_OG_IMAGE,
   PLATFORM_SEO_PROFILES,
   buildPlatformRuleJsonLd,
   getPlatformBySlug,
@@ -45,11 +46,13 @@ export async function generateMetadata({ params }: PlatformRulePageProps): Promi
       description: profile.description,
       url: platformUrl(platformId),
       type: "article",
+      images: [DEFAULT_OG_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
       title: `${profile.title} · SKULint`,
       description: profile.description,
+      images: [DEFAULT_OG_IMAGE.url],
     },
   };
 }

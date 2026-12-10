@@ -7,7 +7,7 @@ import { CustomWorkflowModal } from "@/components/brand/custom-workflow-modal";
 import { useI18n } from "@/lib/i18n/provider";
 import { UI_COPY } from "@/lib/i18n/ui";
 
-const repository = "https://github.com/shixuanaa11/SKULint";
+const repository = "https://github.com/shixuanaa11/SKU-Lint";
 
 export function SiteFooter() {
   const { locale } = useI18n();

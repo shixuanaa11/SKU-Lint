@@ -17,7 +17,7 @@ import { PLATFORM_SEO_PROFILES } from "@/lib/seo";
 import { PlatformIcon } from "@/components/brand/platform-icon";
 import { DevTerminalTabs } from "./dev-terminal-tabs";
 
-const repository = "https://github.com/shixuanaa11/SKULint";
+const repository = "https://github.com/shixuanaa11/SKU-Lint";
 
 const selectedRules = {
   amazon: ["px_pure_white", "px_fill_ratio", "fmt_resolution"],

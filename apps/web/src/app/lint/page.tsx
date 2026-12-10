@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HeroWorkbench } from "@/components/workbench/hero-workbench";
 import { SiteFooter } from "@/components/site-footer";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Product Image Compliance Workbench",
@@ -14,6 +15,14 @@ export const metadata: Metadata = {
     description:
       "Inspect product photos locally in your browser against 2026 Amazon, TikTok Shop, Walmart, GMC, and Etsy rules.",
     url: "/lint",
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SKULint Workbench — Local Product Image Compliance Checker",
+    description:
+      "Inspect product photos locally in your browser against 2026 Amazon, TikTok Shop, Walmart, GMC, and Etsy rules.",
+    images: [DEFAULT_OG_IMAGE.url],
   },
 };
 

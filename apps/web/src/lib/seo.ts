@@ -6,7 +6,13 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "SKULint";
-export const REPO_URL = "https://github.com/shixuanaa11/SKULint";
+export const REPO_URL = "https://github.com/shixuanaa11/SKU-Lint";
+export const DEFAULT_OG_IMAGE = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: "SKULint — Free Pre-Flight Compliance Checker & Auto-Fixer for E-Commerce Product Images",
+};
 
 export interface PlatformSeoProfile {
   platformId: PlatformId;
