@@ -244,6 +244,10 @@ export function buildHomeFaqJsonLd() {
 
   const faqs = [
     {
+      q: "What is SKULint?",
+      a: "SKULint is a free, open-source, local-first pre-flight compliance checker, one-click auto-fixer, and AI drift auditor for e-commerce product images across Amazon, TikTok Shop, Walmart, Google Merchant Center (GMC), and Etsy. It verifies pure-white RGB(255,255,255) backgrounds, 85% subject fill, safe margins, cutout halos, on-device MediaPipe face/hand violations, CIEDE2000 color drift, and lossless XMP/IPTC AI disclosure metadata 100% locally in the browser.",
+    },
+    {
       q: "Can an image editor strip my XMP disclosure?",
       a: "Yes. Re-exporting, optimizing, or converting a file can remove XMP/IPTC metadata. Apply disclosure after your final edit, then recheck the exact file you plan to publish. A SHA-256 receipt identifies those exact exported bytes.",
     },

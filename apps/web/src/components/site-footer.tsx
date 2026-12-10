@@ -39,6 +39,9 @@ export function SiteFooter() {
           <Link href="/rules" className="hover:text-foreground">
             {copy.rules}
           </Link>
+          <Link href="/zh" className="hover:text-foreground">
+            中文版
+          </Link>
           <a href="/llms.txt" className="hover:text-foreground">
             llms.txt
           </a>

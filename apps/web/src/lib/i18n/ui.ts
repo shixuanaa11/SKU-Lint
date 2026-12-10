@@ -156,6 +156,11 @@ const en = {
     faqSub: "Clear boundaries make better compliance tools.",
     faqs: [
       {
+        id: "what-is-skulint",
+        q: "What is SKULint?",
+        a: "SKULint is a free, open-source, local-first pre-flight compliance checker, one-click auto-fixer, and AI drift auditor for e-commerce product images. It checks photos against 2026 Amazon, TikTok Shop, Walmart, Google Merchant Center (GMC), and Etsy rules — including RGB(255,255,255) pure-white backgrounds, 85% subject fill, safe margins, cutout halos, MediaPipe face/hand checks, CIEDE2000 color drift, and lossless XMP/IPTC AI disclosure metadata — 100% locally in your browser.",
+      },
+      {
         id: "xmp",
         q: "Can an image editor strip my XMP disclosure?",
         a: "Yes. Re-exporting, optimizing, or converting a file can remove XMP/IPTC metadata. Apply disclosure after your final edit, then recheck the exact file you plan to publish. A SHA-256 receipt identifies those exact exported bytes.",
@@ -343,6 +348,11 @@ const zh: typeof en = {
     faqTitle: "发布前须知",
     faqSub: "清晰的能力边界，让合规工具更值得信赖。",
     faqs: [
+      {
+        id: "what-is-skulint",
+        q: "SKULint 是什么？",
+        a: "SKULint 是一款开源、免费、100% 本地运行的跨境电商商品图上架前合规体检、一键修复与 AI 防漂移审计工具。它一次校验 Amazon、TikTok Shop、Walmart、Google Merchant Center（GMC）和 Etsy 五大平台 2026 图片规范，覆盖纯白底 RGB(255,255,255) 热力图、85% 主体占比、安全边距、抠图灰边、本地 MediaPipe 人脸/手部检测、CIEDE2000 色差防漂移与无损 XMP/IPTC AI 披露元数据写入，所有图片不离本地浏览器。",
+      },
       {
         id: "xmp",
         q: "修图软件重新导出会抹掉 XMP 披露标签吗？",

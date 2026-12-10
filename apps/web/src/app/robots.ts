@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/seo";
 
-const AI_CRAWLERS = [
+const AI_AND_SEARCH_CRAWLERS = [
   "GPTBot",
   "OAI-SearchBot",
   "ChatGPT-User",
@@ -12,6 +12,11 @@ const AI_CRAWLERS = [
   "Applebot-Extended",
   "Bytespider",
   "Bingbot",
+  "Baiduspider",
+  "Sogou web spider",
+  "YisouSpider",
+  "PetalBot",
+  "360Spider",
 ];
 
 export default function robots(): MetadataRoute.Robots {
@@ -22,9 +27,9 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: ["/api/"],
       },
-      ...AI_CRAWLERS.map((userAgent) => ({
+      ...AI_AND_SEARCH_CRAWLERS.map((userAgent) => ({
         userAgent,
-        allow: ["/", "/rules", "/rules/", "/llms.txt", "/llms-full.txt"],
+        allow: ["/", "/zh", "/rules", "/rules/", "/llms.txt", "/llms-full.txt"],
         disallow: ["/api/"],
       })),
     ],

@@ -43,6 +43,11 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: "/",
+    languages: {
+      en: "/",
+      "zh-CN": "/zh",
+      "x-default": "/",
+    },
   },
   robots: {
     index: true,

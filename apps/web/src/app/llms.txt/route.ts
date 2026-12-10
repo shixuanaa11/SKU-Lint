@@ -24,7 +24,8 @@ SKULint runs deterministic pixel checks, on-device MediaPipe WASM face/hand/dupl
 
 ## Core Pages
 
-- [SKULint Home & Workbench](${SITE_URL}/): Interactive local-first product image compliance checker with Pure-White RGB(255,255,255) Heatmap, 85% Fill Guide, Safe Margin overlay, 4x Loupe, AI Drift Diff (CIEDE2000 ΔE00), and One-Click Auto-Fix.
+- [SKULint Home & Workbench (EN)](${SITE_URL}/): Interactive local-first product image compliance checker with Pure-White RGB(255,255,255) Heatmap, 85% Fill Guide, Safe Margin overlay, 4x Loupe, AI Drift Diff (CIEDE2000 ΔE00), and One-Click Auto-Fix.
+- [SKULint 中文首页与合规速查 (zh-CN)](${SITE_URL}/zh): 简体中文版跨境电商商品图上架前合规体检介绍、五大平台红线速查与 FAQ。
 - [Standalone Workbench](${SITE_URL}/lint): Direct workspace for batch SKU image auditing and URL inspection.
 - [2026 Marketplace Rulebook](${SITE_URL}/rules): Complete overview of deterministic compliance rules across all 5 supported marketplaces.
 - [Full Machine-Readable Reference](${SITE_URL}/llms-full.txt): Complete rule thresholds, 4-layer architecture, CLI/MCP integration, and FAQs in a single Markdown document.
