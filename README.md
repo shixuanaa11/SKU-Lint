@@ -1,10 +1,10 @@
 <div align="center">
 
-# SKULint
+# SKU-Lint
 
-**Pre-flight compliance linter, auto-fixer, and AI drift auditor for e-commerce product images — local-first, open-source, and free.**
+**Free, open-source e-commerce product image checker supporting 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy — 100% local in your browser.**
 
-Catch off-white backgrounds (`RGB 254`), framing & margin violations, cutout halos, unauthorized hands/faces, AI color drift, and missing AI disclosure metadata before **Amazon, TikTok Shop, Walmart, Google Merchant (GMC), or Etsy** suppresses your listing.
+Catch off-white backgrounds (`RGB 254`), framing & margin violations, cutout halos, unauthorized hands/faces, AI color drift, and missing AI disclosure metadata before marketplace review suppresses your listing.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-111111?style=flat-square)](./LICENSE)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First-16a34a?style=flat-square)](#how-it-works-4-layer-inspection-architecture)

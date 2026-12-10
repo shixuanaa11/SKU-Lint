@@ -1,10 +1,10 @@
 <div align="center">
 
-# SKULint
+# SKU-Lint
 
-**面向跨境电商的商品图上架前合规体检、一键修复与 AI 防漂移审计工具 —— 本地优先、开源免费。**
+**开源免费的跨境商品图检测工具，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台 —— 100% 本地浏览器运行。**
 
-在商品图上传到 **Amazon、TikTok Shop、Walmart、Google Merchant (GMC) 或 Etsy** 之前，提前揪出非纯白背景（`RGB 254`）、主体占比不足、安全边距违规、抠图灰边、人物/手部误入、AI 生图色差漂移以及缺失 AI 披露元数据等问题，避免 Listing 被平台机审拦截或降权。
+在商品图上架之前，一键排查并修复非纯白背景（`RGB 254`）、主体占比不足、安全边距违规、抠图灰边、人物/手部误入、AI 生图色差漂移以及缺失 AI 披露元数据等问题，避免 Listing 被平台机审拦截或降权。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-111111?style=flat-square)](./LICENSE)
 [![Local-First](https://img.shields.io/badge/Privacy-%E6%9C%AC%E5%9C%B0%E4%BC%98%E5%85%88-16a34a?style=flat-square)](#核心机制四层检测架构)
