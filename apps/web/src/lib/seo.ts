@@ -11,7 +11,7 @@ export const DEFAULT_OG_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "SKULint — Free Pre-Flight Compliance Checker & Auto-Fixer for E-Commerce Product Images",
+  alt: "SKU-Lint | Free Open-Source E-Commerce Product Image Checker for Amazon, TikTok Shop, Walmart, GMC & Etsy",
 };
 
 export interface PlatformSeoProfile {

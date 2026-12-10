@@ -6,12 +6,14 @@ import { PlatformIcon } from "@/components/brand/platform-icon";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { PLATFORM_META } from "@/lib/platforms";
-import { DEFAULT_OG_IMAGE, PLATFORM_SEO_PROFILES, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { DEFAULT_OG_IMAGE, PLATFORM_SEO_PROFILES, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "SKULint — 免费跨境电商商品图合规检测与一键纯白底修复工具",
+  title: {
+    absolute: "SKU-Lint | 开源免费的跨境商品图检测工具",
+  },
   description:
-    "SKULint 是开源免费的 100% 本地跨境电商商品图体检与一键修复工具。支持 Amazon 亚马逊、TikTok Shop、Walmart、Google Merchant (GMC) 与 Etsy 五大平台 2026 主图规范：RGB 255 纯白底热力图、85% 主体占比、2.5% 安全边距、抠图灰边、本地人脸/手部检测、AI 色差防漂移与无损 XMP 披露标签。",
+    "SKU-Lint 是一个开源免费的跨境电商商品图检测工具，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台，100% 本地浏览器运行，一键排查纯白底、占比、边距与 AI 披露合规问题。",
   keywords: [
     "亚马逊主图纯白底检测",
     "跨境电商商品图合规工具",
@@ -32,11 +34,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "SKULint — 跨境电商商品图上架前合规体检与一键修复（100% 本地免费）",
+    title: "SKU-Lint | 开源免费的跨境商品图检测工具",
     description:
-      "提前揪出 RGB 254 假白底、占比不足、边距裁切、抠图灰边与 AI 色差漂移，避免 Amazon / TikTok Shop / Walmart / GMC / Etsy 机审拦截。",
+      "SKU-Lint 是一个开源免费的跨境电商商品图检测工具，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台，100% 本地运行。",
     url: `${SITE_URL}/zh`,
-    siteName: SITE_NAME,
+    siteName: "SKU-Lint",
     locale: "zh_CN",
     alternateLocale: ["en_US"],
     type: "website",
@@ -44,9 +46,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SKULint — 免费跨境电商商品图合规检测工具",
+    title: "SKU-Lint | 开源免费的跨境商品图检测工具",
     description:
-      "100% 本地浏览器运行，支持 Amazon / TikTok Shop / Walmart / GMC / Etsy 五大平台主图合规检测与一键白底修复。",
+      "支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台的开源免费跨境商品图检测工具。",
     images: [DEFAULT_OG_IMAGE.url],
   },
 };

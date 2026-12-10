@@ -18,11 +18,11 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", dis
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "SKULint — Free Pre-Flight Compliance Checker for E-Commerce Product Images",
-    template: "%s · SKULint",
+    default: "SKU-Lint | Free Open-Source E-Commerce Product Image Checker",
+    template: "%s | SKU-Lint",
   },
   description:
-    "Check and auto-fix product photos against 2026 Amazon, TikTok Shop, Walmart, Google Merchant Center (GMC), and Etsy image rules. Pure-white RGB 255 heatmap, 85% fill, MediaPipe face/hand checks, AI drift diff, and lossless XMP disclosure — 100% locally in your browser.",
+    "SKU-Lint is a free, open-source e-commerce product image checker for 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy.",
   applicationName: SITE_NAME,
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
@@ -61,20 +61,20 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "SKULint — Pre-Flight Compliance & Auto-Fix for Product Images",
+    title: "SKU-Lint | Free Open-Source E-Commerce Product Image Checker",
     description:
-      "Catch RGB 254 off-white backgrounds, margin violations, cutout halos, AI color drift, and missing XMP disclosure before Amazon, TikTok Shop, Walmart, GMC, or Etsy suppresses your listing.",
+      "SKU-Lint is a free, open-source e-commerce product image checker for 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy.",
     url: SITE_URL,
-    siteName: SITE_NAME,
+    siteName: "SKU-Lint",
     locale: "en_US",
     alternateLocale: ["zh_CN"],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SKULint — Pre-Flight QA for E-Commerce Product Images",
+    title: "SKU-Lint | Free Open-Source E-Commerce Product Image Checker",
     description:
-      "Free local-first compliance linter & auto-fixer for Amazon, TikTok Shop, Walmart, GMC & Etsy product photos.",
+      "SKU-Lint is a free, open-source e-commerce product image checker for 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy.",
   },
 };
 
