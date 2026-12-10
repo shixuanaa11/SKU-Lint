@@ -18,7 +18,8 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", dis
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "SKU-Lint | Free Product Image Checker for Amazon, TikTok Shop, Walmart, GMC & Etsy",
+    default:
+      "SKU-Lint | Free Open-Source Product Image Checker for Amazon, TikTok Shop, Walmart, Google Merchant (GMC) & Etsy",
     template: "%s | SKU-Lint",
   },
   description:
@@ -61,7 +62,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "SKU-Lint | Free Product Image Checker for Amazon, TikTok Shop, Walmart, GMC & Etsy",
+    title:
+      "SKU-Lint | Free Open-Source Product Image Checker for Amazon, TikTok Shop, Walmart, Google Merchant (GMC) & Etsy",
     description:
       "SKU-Lint is a free, open-source e-commerce product image checker for 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy.",
     url: SITE_URL,
@@ -72,7 +74,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SKU-Lint | Free Product Image Checker for Amazon, TikTok Shop, Walmart, GMC & Etsy",
+    title:
+      "SKU-Lint | Free Open-Source Product Image Checker for Amazon, TikTok Shop, Walmart, Google Merchant (GMC) & Etsy",
     description:
       "SKU-Lint is a free, open-source e-commerce product image checker for 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy.",
   },
