@@ -40,6 +40,11 @@ export async function generateMetadata({ params }: PlatformRulePageProps): Promi
     keywords: profile.keywords,
     alternates: {
       canonical: canonicalPath,
+      languages: {
+        en: canonicalPath,
+        "zh-CN": `/zh${canonicalPath}`,
+        "x-default": canonicalPath,
+      },
     },
     openGraph: {
       title: `${profile.title} · SKULint`,

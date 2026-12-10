@@ -29,7 +29,7 @@ export default function robots(): MetadataRoute.Robots {
       },
       ...AI_AND_SEARCH_CRAWLERS.map((userAgent) => ({
         userAgent,
-        allow: ["/", "/lint", "/rules", "/rules/", "/llms.txt", "/llms-full.txt"],
+        allow: ["/", "/zh", "/zh/", "/lint", "/rules", "/rules/", "/llms.txt", "/llms-full.txt"],
         disallow: ["/api/"],
       })),
     ],

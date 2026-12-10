@@ -7,31 +7,36 @@ import { DEFAULT_OG_IMAGE, SITE_URL, buildHomeFaqJsonLd } from "@/lib/seo";
 export const metadata: Metadata = {
   title: {
     absolute:
-      "SKU-Lint | 开源免费的跨境商品图检测工具，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台",
+      "SKU-Lint | Free Open-Source Product Image Checker for Amazon, TikTok Shop, Walmart, Google Merchant (GMC) & Etsy",
   },
   description:
-    "SKU-Lint 是一个开源免费的跨境电商商品图检测工具，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台，100% 本地浏览器运行，一键排查纯白底、占比、边距与 AI 披露合规问题。",
+    "SKU-Lint is a free, open-source e-commerce product image checker for 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy.",
   alternates: {
     canonical: "/",
+    languages: {
+      en: "/",
+      "zh-CN": "/zh",
+      "x-default": "/",
+    },
   },
   openGraph: {
     title:
-      "SKU-Lint | 开源免费的跨境商品图检测工具，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台",
+      "SKU-Lint | Free Open-Source Product Image Checker for Amazon, TikTok Shop, Walmart, Google Merchant (GMC) & Etsy",
     description:
-      "SKU-Lint 是一个开源免费的跨境电商商品图检测工具，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台，100% 本地运行。",
+      "SKU-Lint is a free, open-source e-commerce product image checker for 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy.",
     url: SITE_URL,
     siteName: "SKU-Lint",
-    locale: "zh_CN",
-    alternateLocale: ["en_US"],
+    locale: "en_US",
+    alternateLocale: ["zh_CN"],
     type: "website",
     images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title:
-      "SKU-Lint | 开源免费的跨境商品图检测工具，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台",
+      "SKU-Lint | Free Open-Source Product Image Checker for Amazon, TikTok Shop, Walmart, Google Merchant (GMC) & Etsy",
     description:
-      "支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台的开源免费跨境商品图检测工具。",
+      "SKU-Lint is a free, open-source e-commerce product image checker for 5 marketplaces: Amazon, TikTok Shop, Walmart, Google Merchant (GMC), and Etsy.",
     images: [DEFAULT_OG_IMAGE.url],
   },
 };

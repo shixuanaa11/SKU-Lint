@@ -13,7 +13,7 @@ import { PLATFORM_SEO_PROFILES } from "@/lib/seo";
 import { PlatformIcon } from "@/components/brand/platform-icon";
 
 export function RulesContent() {
-  const { t, locale } = useI18n();
+  const { t, locale, href } = useI18n();
   const r = t.rulesPage;
 
   const slotLabel = (rule: RuleDefinition): string => {
@@ -76,7 +76,7 @@ export function RulesContent() {
                 {r.note}
               </p>
               <Button asChild variant="primary" size="sm" className="mt-5 rounded-full">
-                <Link href="/lint">
+                <Link href={href("/lint")}>
                   {t.common.runCheck}
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
@@ -110,7 +110,7 @@ export function RulesContent() {
                         </span>
                         <h2 className="text-[22px] font-medium tracking-[-0.02em] text-foreground">
                           <Link
-                            href={`/rules/${PLATFORM_SEO_PROFILES[platform].slug}`}
+                            href={href(`/rules/${PLATFORM_SEO_PROFILES[platform].slug}`)}
                             className="hover:underline"
                           >
                             {set.label}

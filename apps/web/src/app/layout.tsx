@@ -85,7 +85,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className={`${geist.variable} ${mono.variable}`}>
+    <html lang="en" className={`${geist.variable} ${mono.variable}`}>
       <body className="min-h-[100dvh] bg-background text-foreground antialiased">
         <div aria-hidden="true" className="mesh-atmosphere">
           <div className="mesh-orb mesh-orb-1" />

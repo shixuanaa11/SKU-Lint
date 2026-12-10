@@ -132,7 +132,7 @@ const HOME_COPY = {
 };
 
 export function HomeOverview() {
-  const { locale } = useI18n();
+  const { locale, href } = useI18n();
   const c = HOME_COPY[locale];
 
   return (
@@ -155,14 +155,14 @@ export function HomeOverview() {
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
-                href="/lint"
+                href={href("/lint")}
                 className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-[14px] font-medium text-background transition-opacity hover:opacity-85"
               >
                 <span>{c.ctaPrimary}</span>
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
               <Link
-                href="/rules"
+                href={href("/rules")}
                 className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-4 py-2.5 text-[14px] font-medium text-foreground transition-colors hover:bg-accent"
               >
                 <span>{c.ctaSecondary}</span>
@@ -214,7 +214,7 @@ export function HomeOverview() {
                   </div>
                   <div className="mt-5 flex items-center justify-between text-[13px]">
                     <Link
-                      href={`/rules/${profile.slug}`}
+                      href={href(`/rules/${profile.slug}`)}
                       className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
                     >
                       <span>{c.viewThresholds}</span>

@@ -9,6 +9,11 @@ export const metadata: Metadata = {
     "Deterministic 2026 product image requirements for Amazon, TikTok Shop, Walmart, Google Merchant Center (including the 2027 500×500 rule), and Etsy — with exact thresholds and official policy citations.",
   alternates: {
     canonical: "/rules",
+    languages: {
+      en: "/rules",
+      "zh-CN": "/zh/rules",
+      "x-default": "/rules",
+    },
   },
   openGraph: {
     title: "2026 Marketplace Product Image Rulebook · SKULint",

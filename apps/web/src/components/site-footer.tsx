@@ -10,7 +10,7 @@ import { UI_COPY } from "@/lib/i18n/ui";
 const repository = "https://github.com/shixuanaa11/SKU-Lint";
 
 export function SiteFooter() {
-  const { locale } = useI18n();
+  const { locale, href } = useI18n();
   const copy = UI_COPY[locale].landing.footer;
   const [customOpen, setCustomOpen] = useState(false);
 
@@ -18,7 +18,7 @@ export function SiteFooter() {
     <footer className="border-t border-border">
       <div className="page-container flex flex-wrap items-center justify-between gap-5 py-8 text-[13px] text-muted-foreground">
         <Link
-          href="/"
+          href={href("/")}
           className="flex items-center gap-2 text-[15px] font-medium tracking-[-0.02em] text-foreground"
         >
           <Aperture size={18} strokeWidth={1.8} />
@@ -36,14 +36,14 @@ export function SiteFooter() {
           <a href={repository} target="_blank" rel="noreferrer" className="hover:text-foreground">
             GitHub
           </a>
-          <Link href="/rules" className="hover:text-foreground">
+          <Link href={href("/rules")} className="hover:text-foreground">
             {copy.rules}
           </Link>
           <a href="/llms.txt" className="hover:text-foreground">
             llms.txt
           </a>
-          <Link href="/#privacy" className="hover:text-foreground">
-            {copy.privacy}
+          <Link href={href("/lint")} className="hover:text-foreground">
+            {UI_COPY[locale].nav.workbench}
           </Link>
           <a
             href={`${repository}/blob/main/LICENSE`}

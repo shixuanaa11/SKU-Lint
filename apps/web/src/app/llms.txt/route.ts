@@ -24,9 +24,11 @@ SKULint runs deterministic pixel checks, on-device MediaPipe WASM face/hand/dupl
 
 ## Core Pages
 
-- [SKULint Home & Overview](${SITE_URL}/): Product overview, 5-marketplace 2026 compliance highlights, 4-layer architecture, and FAQs.
-- [Product Image Compliance Workbench](${SITE_URL}/lint): Interactive local-first product image compliance checker with Pure-White RGB(255,255,255) Heatmap, 85% Fill Guide, Safe Margin overlay, 4x Loupe, AI Drift Diff (CIEDE2000 ΔE00), and One-Click Auto-Fix.
-- [2026 Marketplace Rulebook](${SITE_URL}/rules): Complete overview of deterministic compliance rules across all 5 supported marketplaces.
+- [SKU-Lint Home & Overview (EN)](${SITE_URL}/): Product overview, 5-marketplace 2026 compliance highlights, 4-layer architecture, and FAQs.
+- [SKU-Lint 中文首页 (zh-CN)](${SITE_URL}/zh): 开源免费的跨境商品图检测工具中文首页，支持亚马逊、TikTok Shop、沃尔玛、Google Merchant（GMC）、Etsy 等 5 个平台。
+- [Product Image Compliance Workbench (EN)](${SITE_URL}/lint): Interactive local-first product image compliance checker with Pure-White RGB(255,255,255) Heatmap, 85% Fill Guide, Safe Margin overlay, 4x Loupe, AI Drift Diff (CIEDE2000 ΔE00), and One-Click Auto-Fix.
+- [商品图合规体检工作台 (zh-CN)](${SITE_URL}/zh/lint): 中文版浏览器本地商品图体检、热力图与一键白底修复工作台。
+- [2026 Marketplace Rulebook (EN / zh-CN)](${SITE_URL}/rules): Complete overview of deterministic compliance rules ([中文规则库](${SITE_URL}/zh/rules)).
 - [Full Machine-Readable Reference](${SITE_URL}/llms-full.txt): Complete rule thresholds, 4-layer architecture, CLI/MCP integration, and FAQs in a single Markdown document.
 
 ## Marketplace Compliance Guides

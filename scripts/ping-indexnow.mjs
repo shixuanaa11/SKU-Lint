@@ -13,13 +13,21 @@ const host = new URL(SITE_URL).host;
 
 const urlList = [
   `${SITE_URL}/`,
+  `${SITE_URL}/zh`,
   `${SITE_URL}/lint`,
+  `${SITE_URL}/zh/lint`,
   `${SITE_URL}/rules`,
+  `${SITE_URL}/zh/rules`,
   `${SITE_URL}/rules/amazon`,
+  `${SITE_URL}/zh/rules/amazon`,
   `${SITE_URL}/rules/tiktok-shop`,
+  `${SITE_URL}/zh/rules/tiktok-shop`,
   `${SITE_URL}/rules/walmart`,
+  `${SITE_URL}/zh/rules/walmart`,
   `${SITE_URL}/rules/google-merchant`,
+  `${SITE_URL}/zh/rules/google-merchant`,
   `${SITE_URL}/rules/etsy`,
+  `${SITE_URL}/zh/rules/etsy`,
 ];
 
 const payload = {

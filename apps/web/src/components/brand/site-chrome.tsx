@@ -24,16 +24,20 @@ export const REPOSITORY = "https://github.com/shixuanaa11/SKU-Lint";
 
 export function MonochromeNavbar() {
   const pathname = usePathname();
-  const { locale } = useI18n();
+  const { locale, href } = useI18n();
   const copy = UI_COPY[locale].nav;
   const [dark, setDark] = useState(false);
   const [menu, setMenu] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
 
+  const homeHref = href("/");
+  const lintHref = href("/lint");
+  const rulesHref = href("/rules");
+
   const navLinks = [
-    { label: copy.home, href: "/" },
-    { label: copy.workbench, href: "/lint" },
-    { label: copy.rules, href: "/rules" },
+    { label: copy.home, href: homeHref, key: "home" },
+    { label: copy.workbench, href: lintHref, key: "lint" },
+    { label: copy.rules, href: rulesHref, key: "rules" },
   ];
 
   useEffect(() => {
@@ -64,7 +68,7 @@ export function MonochromeNavbar() {
     >
       <div className="flex items-center gap-7">
         <Link
-          href="/"
+          href={homeHref}
           aria-label={copy.homeAria}
           className="flex items-center gap-2 text-[15px] font-medium tracking-[-0.025em] text-foreground transition-opacity hover:opacity-80"
         >
@@ -75,12 +79,15 @@ export function MonochromeNavbar() {
         <div className="hidden items-center gap-1 md:flex">
           {navLinks.map((item) => {
             const active =
-              item.href === "/"
-                ? pathname === "/"
-                : item.href === "/lint"
-                  ? pathname === "/lint"
-                  : item.href === "/rules"
-                    ? pathname === "/rules" || pathname.startsWith("/rules/")
+              item.key === "home"
+                ? pathname === "/" || pathname === "/zh"
+                : item.key === "lint"
+                  ? pathname === "/lint" || pathname === "/zh/lint"
+                  : item.key === "rules"
+                    ? pathname === "/rules" ||
+                      pathname.startsWith("/rules/") ||
+                      pathname === "/zh/rules" ||
+                      pathname.startsWith("/zh/rules/")
                     : false;
             return (
               <Link
