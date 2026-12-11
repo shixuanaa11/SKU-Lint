@@ -8,6 +8,8 @@ import {
 } from "@skulint/core";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
+export const preferredRegion = ["hkg1"];
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const VALID_PLATFORMS = new Set<PlatformId>([
@@ -44,8 +46,16 @@ function whitenConnectedBackground(
 }
 
 export async function POST(request: Request) {
+  const timings: string[] = [];
+  let t0 = performance.now();
+  const mark = (name: string) => {
+    const now = performance.now();
+    timings.push(`${name};dur=${(now - t0).toFixed(0)}`);
+    t0 = now;
+  };
   try {
     const form = await request.formData();
+    mark("upload");
     const file = form.get("file");
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Missing image file." }, { status: 400 });
@@ -96,6 +106,7 @@ export async function POST(request: Request) {
       .raw()
       .toBuffer({ resolveWithObject: true });
 
+    mark("decode");
     const { width, height } = decoded.info;
     const rawPixels = new Uint8ClampedArray(
       decoded.data.buffer,
@@ -118,7 +129,9 @@ export async function POST(request: Request) {
       batchCount: 5,
     });
 
+    mark("lint-before");
     const { metrics, heatmap } = analyzePixels({ data: rawPixels, width, height });
+    mark("analyze");
 
     // 3. Snap connected off-white/transparent background to pure RGB(255,255,255)
     const working = new Uint8Array(rawPixels);
@@ -143,6 +156,7 @@ export async function POST(request: Request) {
       });
     }
 
+    mark("whiten");
     const targetSubjectLongest = Math.round(canvasSize * targetFill);
     const resizedSubject = await subjectPipeline
       .resize({
@@ -170,7 +184,8 @@ export async function POST(request: Request) {
     const outputBuffer =
       outputFormat === "jpeg"
         ? await finalPipeline.jpeg({ quality: 94, chromaSubsampling: "4:4:4" }).toBuffer()
-        : await finalPipeline.png({ compressionLevel: 7 }).toBuffer();
+        : await finalPipeline.png({ compressionLevel: 3 }).toBuffer();
+    mark("encode");
 
     // 6. Verify fixed image score with @skulint/core
     const verifyDecoded = await sharp(outputBuffer)
@@ -205,6 +220,7 @@ export async function POST(request: Request) {
       batchCount: 5,
     });
 
+    mark("lint-after");
     const stem = file.name.replace(/\.[^.]+$/, "") || "product";
     const ext = outputFormat === "jpeg" ? "jpg" : "png";
 
@@ -214,6 +230,7 @@ export async function POST(request: Request) {
         "Content-Type": outputFormat === "jpeg" ? "image/jpeg" : "image/png",
         "Content-Disposition": `inline; filename="${stem}.skulint-fixed.${ext}"`,
         "Cache-Control": "no-store",
+        "Server-Timing": timings.join(", "),
         "X-SKULint-Before-Score": String(beforeLint.report.score),
         "X-SKULint-After-Score": String(afterLint.report.score),
         "X-SKULint-Before-Passed": `${beforeLint.report.passedRules}/${beforeLint.report.evaluatedRules}`,
