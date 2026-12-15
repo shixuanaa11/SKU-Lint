@@ -74,9 +74,10 @@ Watch the interactive preview above (or open the [full 1080p MP4 showcase](./sho
 - Writes **Amazon `contains-synthetic-performer` XMP** and **IPTC `DigitalSourceType`** (`compositeSynthetic`, `trainedAlgorithmicMedia`, `algorithmicMedia`) directly into JPEG and PNG binary streams **without re-encoding a single pixel**.
 - Exports a verifiable **SHA-256 compliance receipt JSON** bound to the exact output bytes.
 
-### 6. CLI & MCP Server for CI/CD and AI Agents
-- **`@skulint/cli`**: Batch-lint product image directories in terminal or CI pipelines (`--fail-on-warning`, `--json`, `--report`) and inject lossless XMP/IPTC disclosure metadata.
-- **`@skulint/mcp-server`**: Standard stdio Model Context Protocol server exposing `lint_ecommerce_image` and `inject_ai_disclosure_metadata` tools so AI coding/design agents can audit product images automatically.
+### 6. CLI, MCP Server & Agent Skill for CI/CD and AI Agents
+- **`@skulint/cli`**: Batch-lint product image directories in terminal or CI pipelines (`--fail-on-warning`, `--json`, `--report`), inject lossless XMP/IPTC disclosure metadata (`skulint inject`), and compare AI color drift (`skulint drift`).
+- **`@skulint/mcp-server`**: Standard stdio Model Context Protocol server exposing `lint_ecommerce_image`, `inject_ai_disclosure_metadata`, and `compare_ai_drift` tools so AI coding/design agents can audit product images automatically.
+- **Agent Skill (`skills/skulint`)**: Reusable `SKILL.md` for Claude Code, Cursor, Codex, and Antigravity (`npx skills add shixuanaa11/SKU-Lint`).
 
 ---
 
@@ -138,10 +139,13 @@ Open [http://localhost:4310](http://localhost:4310) in your browser and drop any
 
 ```bash
 # Lint a folder of product images against Amazon & GMC rules
-pnpm --filter @skulint/cli exec skulint ./product-photos -p amazon,gmc -s main --report audit.json
+node packages/cli/dist/index.js ./product-photos -p amazon,gmc -s main --report audit.json
 
 # Losslessly inject Amazon & IPTC AI disclosure metadata + SHA-256 receipt
-pnpm --filter @skulint/cli exec skulint inject ./hero.jpg --synthetic-performer --digital-source compositeSynthetic
+node packages/cli/dist/index.js inject ./hero.jpg --synthetic-performer --digital-source compositeSynthetic
+
+# Compare original real product photo vs. AI-generated render (CIEDE2000 ΔE00)
+node packages/cli/dist/index.js drift ./real.jpg ./ai-render.png --max-delta-e 10
 ```
 
 ### MCP Server (`@skulint/mcp-server`)
@@ -157,6 +161,14 @@ Add SKULint to any MCP-compatible AI client (Claude Desktop, Cursor, Antigravity
     }
   }
 }
+```
+
+### Agent Skill (`skills/skulint`)
+
+Install the reusable Agent Skill in Claude Code, Cursor, Codex, or Antigravity:
+
+```bash
+npx skills add shixuanaa11/SKU-Lint
 ```
 
 <details>

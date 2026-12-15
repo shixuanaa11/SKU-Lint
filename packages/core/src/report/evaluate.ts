@@ -15,6 +15,7 @@ export interface RuleContext {
   platform: PlatformId;
   rule: RuleDefinition;
   metrics: PixelMetrics;
+  fileName?: string;
   width: number;
   height: number;
   fileSizeBytes: number;
@@ -22,6 +23,7 @@ export interface RuleContext {
   colorSpace: string;
   hasAlpha: boolean;
   frameCount: number;
+  hasAiDisclosure?: boolean;
   slot: SlotType;
   batchCount?: number;
 }
@@ -336,6 +338,40 @@ function setCompletenessIssue(context: RuleContext): AuditIssue | null {
   );
 }
 
+function filenameConventionIssue(context: RuleContext): AuditIssue | null {
+  const { rule, fileName, batchCount } = context;
+  // Only enforce bulk naming conventions when evaluating a multi-image SKU batch.
+  if (!fileName || batchCount === undefined || batchCount < 2) return null;
+  const patternStr = stringParam(rule, "pattern");
+  if (!patternStr) return null;
+  const regex = new RegExp(patternStr, "i");
+  if (regex.test(fileName)) return null;
+
+  return baseIssue(
+    context,
+    `File "${fileName}" does not match Amazon bulk naming (e.g. ASIN.MAIN.jpg or ASIN.PT01.jpg). Standardized names prevent flatfile upload mismatches.`,
+    {
+      measuredValue: fileName,
+      expectedValue: "ASIN.MAIN.jpg",
+    },
+  );
+}
+
+function uneditedPhotoReminderIssue(context: RuleContext): AuditIssue | null {
+  const { hasAiDisclosure } = context;
+  if (!hasAiDisclosure) return null;
+
+  return baseIssue(
+    context,
+    "AI disclosure metadata was detected on this image. Etsy guidelines expect listings to retain at least one unedited real photograph of the physical item.",
+    {
+      measuredValue: "AI metadata present",
+      expectedValue: "≥ 1 unedited real photo",
+      requiresHumanCheck: true,
+    },
+  );
+}
+
 function runRule(context: RuleContext): AuditIssue | null {
   switch (context.rule.check) {
     case "pure_white_bg":
@@ -358,6 +394,10 @@ function runRule(context: RuleContext): AuditIssue | null {
       return aspectRatioIssue(context);
     case "set_completeness":
       return setCompletenessIssue(context);
+    case "filename_convention":
+      return filenameConventionIssue(context);
+    case "unedited_photo_reminder":
+      return uneditedPhotoReminderIssue(context);
     default:
       return null;
   }

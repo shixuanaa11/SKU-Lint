@@ -1,23 +1,51 @@
 {
   "name": "@skulint/mcp-server",
   "version": "0.1.0",
-  "private": true,
+  "license": "MIT",
   "type": "module",
-  "description": "Model Context Protocol (MCP) server for SKULint product image compliance.",
+  "description": "Model Context Protocol (MCP) server for SKULint e-commerce product image compliance and AI drift QA.",
+  "homepage": "https://www.sku-lint.cn",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shixuanaa11/SKU-Lint.git",
+    "directory": "packages/mcp-server"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ecommerce",
+    "amazon",
+    "tiktok-shop",
+    "walmart",
+    "gmc",
+    "etsy",
+    "product-image",
+    "xmp"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "bin": {
     "skulint-mcp": "./dist/index.js"
   },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:sharp --external:@modelcontextprotocol/sdk --external:zod --banner:js=\"#!/usr/bin/env node\" --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:sharp --external:@modelcontextprotocol/sdk --banner:js=\"#!/usr/bin/env node\" --outfile=dist/index.js",
+    "prepublishOnly": "pnpm run build",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
-    "@skulint/core": "workspace:*",
-    "sharp": "^0.33.5",
-    "zod": "^3.24.2"
+    "sharp": "^0.33.5"
   },
   "devDependencies": {
+    "@skulint/core": "workspace:*",
     "@types/node": "^22.18.0",
     "esbuild": "^0.25.1",
     "typescript": "^5.9.3"

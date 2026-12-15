@@ -74,6 +74,17 @@
       "check": "color_space",
       "params": { "disallow": ["CMYK"] },
       "policy": "Amazon accepts sRGB JPEG, PNG, TIFF and non-animated GIF."
+    },
+    {
+      "id": "fmt_filename",
+      "layer": "L1_PIXEL",
+      "title": "Bulk ASIN naming convention",
+      "description": "Batch uploads to Seller Central expect ASIN.VARIANT.ext filenames such as B08N5WRWNW.MAIN.jpg.",
+      "severity": "info",
+      "slots": ["main", "secondary"],
+      "check": "filename_convention",
+      "params": { "pattern": "^[A-Z0-9]{10}\\.(MAIN|PT0[1-8]|SWCH|BACK|SIDE|BOTT|TOPP|IN[0-9]{2})\\.(jpe?g|png|tiff?|gif)$" },
+      "policy": "Amazon Seller Central bulk image upload naming: <ASIN>.<VARIANT>.<ext> (e.g. ASIN.MAIN.jpg)."
     }
   ]
 }

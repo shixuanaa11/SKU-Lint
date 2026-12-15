@@ -2,6 +2,7 @@ import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   PLATFORM_ORDER,
+  compareDriftLocal,
   createReceiptFileName,
   findDuplicatePairs,
   injectDisclosureMetadata,
@@ -10,16 +11,19 @@ import {
   type PlatformId,
   type SlotType,
 } from "@skulint/core";
-import { lintImageFile } from "./decode";
+import { decodeImagePixels, lintImageFile } from "./decode";
+
+const CLI_VERSION = "0.1.0";
 
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"]);
 
 function printHelp() {
-  console.log(`SKULint CLI — Local pre-flight compliance linter for e-commerce product images
+  console.log(`SKULint CLI v${CLI_VERSION} — Local pre-flight compliance linter for e-commerce product images
 
 Usage:
   skulint <file-or-dir...> [options]
   skulint inject <file> [options]
+  skulint drift <original> <generated> [options]
 
 Lint Options:
   -p, --platform <list>   Comma-separated platforms: ${PLATFORM_ORDER.join(",")} (default: all 5)
@@ -27,6 +31,7 @@ Lint Options:
   -r, --report <path>     Write full JSON audit report to file
   --json                  Print JSON report to stdout
   --fail-on-warning       Exit with code 1 on warnings as well as errors
+  -v, --version           Print CLI version
   -h, --help              Show this help message
 
 Inject Options (lossless local XMP/IPTC AI disclosure):
@@ -34,6 +39,10 @@ Inject Options (lossless local XMP/IPTC AI disclosure):
   --digital-source <type> compositeSynthetic | trainedAlgorithmicMedia | algorithmicMedia
   -o, --out <path>        Output path for disclosed image (default: <name>.disclosed.<ext>)
   --receipt <path>        Output path for SHA-256 compliance receipt JSON
+
+Drift Options (local AI fidelity & CIEDE2000 color shift comparison):
+  --max-delta-e <number>  Exit with code 1 when ΔE00 exceeds threshold (default: 10)
+  --json                  Print JSON drift report to stdout
 `);
 }
 
@@ -275,14 +284,96 @@ async function runLint(args: string[]) {
   }
 }
 
+async function runDrift(args: string[]) {
+  let jsonOutput = false;
+  let maxDeltaE = 10;
+  const positional: string[] = [];
+
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (!arg) continue;
+    if (arg === "--json") {
+      jsonOutput = true;
+    } else if (arg === "--max-delta-e") {
+      const parsed = Number(args[++i]);
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        throw new Error("--max-delta-e must be a positive number.");
+      }
+      maxDeltaE = parsed;
+    } else if (arg === "-h" || arg === "--help") {
+      printHelp();
+      return;
+    } else if (!arg.startsWith("-")) {
+      positional.push(arg);
+    } else {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+  }
+
+  const [origPath, genPath] = positional;
+  if (!origPath || !genPath) {
+    throw new Error("Usage: skulint drift <original-photo> <ai-generated-photo> [--json]");
+  }
+
+  const [orig, gen] = await Promise.all([
+    decodeImagePixels(origPath),
+    decodeImagePixels(genPath),
+  ]);
+  const drift = compareDriftLocal(orig.pixels, gen.pixels);
+
+  const output = {
+    tool: "SKULint",
+    mode: "local_drift",
+    original: orig.fileName,
+    generated: gen.fileName,
+    maxDeltaE,
+    passed: drift.deltaE <= maxDeltaE,
+    ...drift,
+  };
+
+  if (jsonOutput) {
+    console.log(JSON.stringify(output, null, 2));
+  } else {
+    const statusTag =
+      drift.colorSeverity === "pass"
+        ? "PASS"
+        : drift.colorSeverity === "warning"
+          ? "WARN"
+          : "FAIL";
+    console.log(`[${statusTag}] AI Drift Diff: ${orig.fileName} -> ${gen.fileName}`);
+    console.log(
+      `  - Color Drift (CIEDE2000 ΔE00): ${drift.deltaE.toFixed(2)} (threshold <= ${maxDeltaE})`,
+    );
+    console.log(
+      `  - Dominant RGB: (${drift.originalDominantRgb.join(",")}) -> (${drift.generatedDominantRgb.join(",")})`,
+    );
+    console.log(
+      `  - Structural Similarity: ${(drift.structuralSimilarity * 100).toFixed(1)}%`,
+    );
+    console.log(
+      `  - Subject Fill Ratio: ${(drift.originalFillRatio * 100).toFixed(1)}% -> ${(drift.generatedFillRatio * 100).toFixed(1)}% (delta ${(drift.fillRatioDelta * 100).toFixed(1)}%)`,
+    );
+  }
+
+  if (drift.deltaE > maxDeltaE) {
+    process.exitCode = 1;
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.length === 0 || args[0] === "-h" || args[0] === "--help") {
     printHelp();
     return;
   }
+  if (args[0] === "-v" || args[0] === "--version") {
+    console.log(CLI_VERSION);
+    return;
+  }
   if (args[0] === "inject") {
     await runInject(args.slice(1));
+  } else if (args[0] === "drift") {
+    await runDrift(args.slice(1));
   } else {
     await runLint(args);
   }

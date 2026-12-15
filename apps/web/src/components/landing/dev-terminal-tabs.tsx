@@ -10,8 +10,9 @@ import { UI_COPY } from "@/lib/i18n/ui";
 
 const CODE_SNIPPETS = {
   web: '// Runs locally in a browser worker\nconst result = await worker.analyze(\n  file, ["amazon", "gmc"], "main", 1\n);\n\nconsole.log(result.report);',
-  cli: '# Batch-lint a product photo directory\nnode packages/cli/dist/index.js ./sku-dir \\\n  --platform amazon,tiktok_shop,gmc \\\n  --slot main \\\n  --report ./audit.json',
-  mcp: '{\n  "mcpServers": {\n    "skulint": {\n      "command": "node",\n      "args": ["packages/mcp-server/dist/index.js"]\n    }\n  }\n}',
+  cli: '# Lint a SKU folder, inject XMP, or diff AI color drift\nnpx @skulint/cli ./sku-dir --platform amazon,tiktok_shop,gmc\nnpx @skulint/cli inject ./hero.jpg --synthetic-performer\nnpx @skulint/cli drift ./real.jpg ./ai-render.png',
+  mcp: '{\n  "mcpServers": {\n    "skulint": {\n      "command": "npx",\n      "args": ["-y", "@skulint/mcp-server"]\n    }\n  }\n}',
+  skill: '# Install the SKULint Agent Skill for Cursor / Claude / Codex\nnpx skills add shixuanaa11/SKU-Lint\n\n# Exposes 5-marketplace pre-flight, XMP tagging & AI Drift QA',
 };
 
 export function DevTerminalTabs() {
@@ -24,6 +25,10 @@ export function DevTerminalTabs() {
     web: copy.webNote,
     cli: copy.cliNote,
     mcp: copy.mcpNote,
+    skill:
+      locale === "zh"
+        ? "安装到 Claude Code / Cursor / Codex / Antigravity，让 Agent 自动调用 SKULint 完成商品图上架前合规体检与 XMP 披露。"
+        : "Install in Claude Code, Cursor, Codex, or Antigravity so your coding agent runs SKULint pre-flight, XMP tagging, and AI drift checks automatically.",
   };
 
   return (
@@ -45,6 +50,9 @@ export function DevTerminalTabs() {
           </TabsTrigger>
           <TabsTrigger value="mcp" className="rounded-full px-3 text-[13px]">
             MCP
+          </TabsTrigger>
+          <TabsTrigger value="skill" className="rounded-full px-3 text-[13px]">
+            Skill
           </TabsTrigger>
         </TabsList>
         <Button

@@ -27,7 +27,9 @@ export type CheckKind =
   | "file_format"
   | "color_space"
   | "aspect_ratio"
-  | "set_completeness";
+  | "set_completeness"
+  | "filename_convention"
+  | "unedited_photo_reminder";
 
 export type RuleParamValue = number | string | boolean | string[] | undefined;
 

@@ -563,8 +563,8 @@ export function HeroWorkbench() {
           </h1>
           <p className="mt-1.5 text-[14px] leading-relaxed text-ink-secondary">
             {zh
-              ? "自动对照 Amazon、TikTok Shop、Walmart、GMC、Etsy 五大平台规范，100% 浏览器本地运行，图片绝不上传。"
-              : "Checks Amazon, TikTok Shop, Walmart, GMC, and Etsy rules in one pass. Runs 100% locally in your browser with zero uploads."}
+              ? "自动对照 Amazon、TikTok Shop、Walmart、GMC、Etsy 五大平台规范，合规检测与 XMP 注入 100% 浏览器本地运行；仅“一键修复”或“链接拉取”经无状态内存处理且绝不存储。"
+              : "Checks Amazon, TikTok Shop, Walmart, GMC, and Etsy rules in one pass. Detection & XMP tagging run 100% locally in your browser; only Auto-Fix or URL fetch uses stateless in-memory processing with zero storage."}
           </p>
         </div>
 

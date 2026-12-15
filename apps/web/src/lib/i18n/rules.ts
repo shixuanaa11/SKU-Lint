@@ -35,6 +35,10 @@ const RULE_ZH: Record<string, { title: string; policy: string }> = {
     title: "sRGB 色彩空间",
     policy: "Amazon 接受 sRGB 的 JPEG、PNG、TIFF 与非动态 GIF。",
   },
+  "amazon:fmt_filename": {
+    title: "批量 ASIN 命名规范",
+    policy: "Amazon 批量上传命名规范：<ASIN>.<VARIANT>.<ext>（例如 B08N5WRWNW.MAIN.jpg）。",
+  },
   "tiktok_shop:px_pure_white": {
     title: "纯白背景",
     policy: "TikTok Shop 主图：商品置于纯白背景上。",
@@ -71,6 +75,10 @@ const RULE_ZH: Record<string, { title: string; policy: string }> = {
     title: "文件小于 5 MB",
     policy: "Walmart 图片上传上限：5 MB。",
   },
+  "walmart:fmt_colorspace": {
+    title: "sRGB 色彩空间",
+    policy: "Walmart 要求所有商品图使用 sRGB 色彩模式。",
+  },
   "gmc:px_fill_ratio": {
     title: "主体占画面 75%",
     policy: "Google Merchant 图片要求：商品至少占据画面的 75%。",
@@ -94,6 +102,14 @@ const RULE_ZH: Record<string, { title: string; policy: string }> = {
   "etsy:fmt_filesize": {
     title: "文件保持在 1 MB 以内",
     policy: "Etsy 建议图片文件不超过 1 MB。",
+  },
+  "etsy:fmt_colorspace": {
+    title: "sRGB 色彩空间",
+    policy: "Etsy 建议所有商品图在上传前转换为 sRGB 色彩空间。",
+  },
+  "etsy:set_unedited_photo": {
+    title: "保留至少一张未 AI 编辑实拍原图",
+    policy: "Etsy 商品图真实性指引：使用 AI 辅助图时，套图中应保留至少一张未编辑的实拍原图。",
   },
 };
 
@@ -238,6 +254,13 @@ export function localizeIssue(locale: Locale, issue: AuditIssue): LocalizedIssue
       message = `该 SKU 仅载入 ${count} 张图片。TikTok Shop 至少需要 ${min} 张图片，否则会被锁定在 Fair 流量档。`;
       break;
     }
+    case "filename_convention":
+      message = `文件名 "${measured}" 不符合 Amazon 批量命名规范（如 B08N5WRWNW.MAIN.jpg 或 ASIN.PT01.jpg），批量表格上传时易发生匹配失败。`;
+      break;
+    case "unedited_photo_reminder":
+      message =
+        "检测到该图片包含 AI 披露元数据。Etsy 规范建议套图中至少保留 1 张未经 AI 编辑的实物拍摄原图。";
+      break;
     default:
       break;
   }

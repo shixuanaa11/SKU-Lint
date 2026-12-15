@@ -24,6 +24,8 @@ const VALID_CHECKS: CheckKind[] = [
   "color_space",
   "aspect_ratio",
   "set_completeness",
+  "filename_convention",
+  "unedited_photo_reminder",
 ];
 
 const VALID_SEVERITIES: Severity[] = ["error", "warning", "info", "pass"];

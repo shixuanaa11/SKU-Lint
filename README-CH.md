@@ -74,9 +74,10 @@
 - 直接在 JPEG / PNG 二进制层写入 **Amazon `contains-synthetic-performer` XMP** 与 **IPTC `DigitalSourceType`**（`compositeSynthetic`、`trainedAlgorithmicMedia`、`algorithmicMedia`），**全程不重编码压缩，画质零损失**。
 - 自动生成绑定输出文件精确字节的 **SHA-256 合规存证回执 JSON**。
 
-### 6. 命令行工具（CLI）与 MCP Server
-- **`@skulint/cli`**：在终端或 CI/CD 流水线中批量体检整个商品图目录（支持 `--fail-on-warning`、`--json`、`--report`），并支持命令行无损注入 AI 披露元数据。
-- **`@skulint/mcp-server`**：标准 stdio 协议 MCP Server，提供 `lint_ecommerce_image` 与 `inject_ai_disclosure_metadata` 两个工具，让 AI 编程/设计 Agent 自动完成商品图质检。
+### 6. 命令行工具（CLI）、MCP Server 与 Agent Skill
+- **`@skulint/cli`**：在终端或 CI/CD 流水线中批量体检整个商品图目录（支持 `--fail-on-warning`、`--json`、`--report`）、无损注入 AI 披露元数据（`skulint inject`），以及本地对比 AI 生图色差漂移（`skulint drift`）。
+- **`@skulint/mcp-server`**：标准 stdio 协议 MCP Server，提供 `lint_ecommerce_image`、`inject_ai_disclosure_metadata` 与 `compare_ai_drift` 三个工具，让 AI 编程/设计 Agent 自动完成商品图质检。
+- **Agent Skill（`skills/skulint`）**：可直接安装到 Claude Code、Cursor、Codex、Antigravity 的标准技能包（`npx skills add shixuanaa11/SKU-Lint`）。
 
 ---
 
@@ -138,10 +139,13 @@ pnpm dev
 
 ```bash
 # 对整个商品图目录按 Amazon 与 GMC 主图规则执行批量体检
-pnpm --filter @skulint/cli exec skulint ./product-photos -p amazon,gmc -s main --report audit.json
+node packages/cli/dist/index.js ./product-photos -p amazon,gmc -s main --report audit.json
 
 # 无损写入 Amazon 与 IPTC AI 披露元数据并生成 SHA-256 存证回执
-pnpm --filter @skulint/cli exec skulint inject ./hero.jpg --synthetic-performer --digital-source compositeSynthetic
+node packages/cli/dist/index.js inject ./hero.jpg --synthetic-performer --digital-source compositeSynthetic
+
+# 本地对比实拍原图与 AI 生图的 CIEDE2000 色差与结构相似度
+node packages/cli/dist/index.js drift ./real.jpg ./ai-render.png --max-delta-e 10
 ```
 
 ### MCP Server（`@skulint/mcp-server`）
@@ -157,6 +161,14 @@ pnpm --filter @skulint/cli exec skulint inject ./hero.jpg --synthetic-performer 
     }
   }
 }
+```
+
+### Agent Skill（`skills/skulint`）
+
+一键安装到 Claude Code、Cursor、Codex 或 Antigravity：
+
+```bash
+npx skills add shixuanaa11/SKU-Lint
 ```
 
 <details>

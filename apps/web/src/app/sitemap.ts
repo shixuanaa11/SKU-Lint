@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...pair("/", "/zh", 1.0),
     ...pair("/lint", "/zh/lint", 0.95),
     ...pair("/rules", "/zh/rules", 0.9),
+    ...pair("/developers", "/zh/developers", 0.85),
   ];
 
   const platformRoutes = PLATFORM_ORDER.flatMap((platformId) => {

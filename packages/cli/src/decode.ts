@@ -7,6 +7,7 @@ import {
   parseImageMetadata,
   sha256Hex,
   type ImageAuditReport,
+  type PixelSource,
   type PlatformId,
   type SlotType,
 } from "@skulint/core";
@@ -94,4 +95,40 @@ export async function lintImageFile(options: {
     batchCount: options.batchCount,
   });
   return { filePath: options.filePath, report, embedding };
+}
+
+export async function decodeImagePixels(
+  filePath: string,
+  maxSize = 640,
+): Promise<{ fileName: string; pixels: PixelSource }> {
+  const resolved = path.resolve(filePath);
+  const raw = await readFile(resolved);
+  const image = sharp(raw, { failOn: "none" });
+  const meta = await image.metadata();
+  const origWidth = meta.width ?? 0;
+  const origHeight = meta.height ?? 0;
+
+  if (!origWidth || !origHeight) {
+    throw new Error(`Could not determine dimensions for ${path.basename(resolved)}`);
+  }
+
+  const scale = Math.min(1, maxSize / Math.max(origWidth, origHeight));
+  const targetWidth = Math.max(1, Math.round(origWidth * scale));
+  const targetHeight = Math.max(1, Math.round(origHeight * scale));
+
+  const { data, info } = await image
+    .resize(targetWidth, targetHeight, { fit: "fill" })
+    .toColorspace("srgb")
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  return {
+    fileName: path.basename(resolved),
+    pixels: {
+      data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength),
+      width: info.width,
+      height: info.height,
+    },
+  };
 }

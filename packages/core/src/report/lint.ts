@@ -34,6 +34,7 @@ export function lintImage(input: LintImageInput): LintImageResult {
   const { issues, evaluatedRules } = evaluateRules(
     {
       metrics,
+      fileName: input.fileName,
       width,
       height,
       fileSizeBytes: input.fileSizeBytes,
@@ -41,6 +42,9 @@ export function lintImage(input: LintImageInput): LintImageResult {
       colorSpace: input.metadata.colorSpace,
       hasAlpha: effectiveHasAlpha,
       frameCount: input.metadata.frameCount,
+      hasAiDisclosure:
+        input.metadata.amazonSyntheticPerformer ||
+        Boolean(input.metadata.iptcDigitalSourceType),
       batchCount: input.batchCount,
       slot: input.slot,
     },

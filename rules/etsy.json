@@ -37,6 +37,29 @@
       "check": "file_size",
       "params": { "maxBytes": 1048576 },
       "policy": "Etsy recommends image files at or below 1 MB."
+    },
+    {
+      "id": "fmt_colorspace",
+      "layer": "L1_PIXEL",
+      "title": "sRGB colour space",
+      "description": "CMYK images render inaccurately on Etsy storefronts.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "color_space",
+      "params": { "disallow": ["CMYK"] },
+      "policy": "Etsy recommends converting all listing photos to sRGB before upload."
+    },
+    {
+      "id": "set_unedited_photo",
+      "layer": "L2_METADATA",
+      "title": "Retain at least one unedited real photo",
+      "description": "When using AI-edited images, Etsy expects at least one unedited photograph of the physical item.",
+      "severity": "info",
+      "slots": ["main", "secondary"],
+      "check": "unedited_photo_reminder",
+      "params": {},
+      "requiresHumanCheck": true,
+      "policy": "Etsy listing integrity: keep at least one real, unedited product photo in the listing gallery."
     }
   ]
 }

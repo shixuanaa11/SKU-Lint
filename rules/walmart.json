@@ -51,6 +51,17 @@
       "check": "file_size",
       "params": { "maxBytes": 5242880 },
       "policy": "Walmart image upload limit: 5 MB."
+    },
+    {
+      "id": "fmt_colorspace",
+      "layer": "L1_PIXEL",
+      "title": "sRGB colour space",
+      "description": "CMYK profiles cause colour shifts or rejection on Walmart Marketplace.",
+      "severity": "error",
+      "slots": ["main", "secondary"],
+      "check": "color_space",
+      "params": { "disallow": ["CMYK"] },
+      "policy": "Walmart requires sRGB colour mode for all product images."
     }
   ]
 }

@@ -196,8 +196,8 @@ export function ByokDrawer({
             </p>
             <p className="mt-1">
               {zh
-                ? "API Key 仅保存在当前浏览器的 localStorage 中。点击运行 L3 时，图片会先在本地缩放为 1024px JPEG，再直接发往你填写的模型端点，绝不经过 SKULint 服务器。"
-                : "Your API key stays strictly in browser localStorage. When you click Run L3 Audit, images are resized locally to 1024px JPEG and sent directly to your configured provider."}
+                ? "API Key 仅保存在当前浏览器的 localStorage 中。点击运行 L3 时，图片会先在本地缩放为 1024px JPEG，优先直连你填写的模型端点；仅在遇到浏览器 CORS 限制时通过无状态内存接口转发，绝不记录或存储 Key 与图片。"
+                : "Your API key stays strictly in browser localStorage. When you click Run L3 Audit, images are resized locally to 1024px JPEG and sent directly to your provider (falling back to a stateless, zero-log CORS relay only if blocked by the browser)."}
             </p>
           </div>
 

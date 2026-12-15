@@ -224,6 +224,113 @@ describe("rule evaluation", () => {
     expect(issue?.severity).toBe("error");
     expect(result.report.passedRules).toBeGreaterThan(0);
   });
+
+  it("enforces sRGB color space across Amazon, Walmart, and Etsy", () => {
+    const pixels = createPixels(80, 80);
+    fillRect(pixels, 10, 10, 60, 60, [20, 30, 40]);
+    const result = lintImage({
+      fileName: "cmyk-shot.jpg",
+      fileSizeBytes: 200_000,
+      imageWidth: 2000,
+      imageHeight: 2000,
+      format: "jpeg",
+      sha256: "4".repeat(64),
+      metadata: metadata({ width: 2000, height: 2000, colorSpace: "CMYK" }),
+      pixels,
+      platforms: ["amazon", "walmart", "etsy"],
+      slot: "main",
+    });
+
+    const colorIssues = result.report.issues
+      .filter((i) => i.ruleId === "fmt_colorspace")
+      .map((i) => i.platform);
+    expect(colorIssues).toEqual(["amazon", "walmart", "etsy"]);
+  });
+
+  it("checks Amazon ASIN.MAIN.jpg naming only in batch mode", () => {
+    const pixels = createPixels(80, 80);
+    fillRect(pixels, 6, 6, 68, 68, [20, 30, 40]);
+
+    const single = lintImage({
+      fileName: "my-product.jpg",
+      fileSizeBytes: 200_000,
+      imageWidth: 1600,
+      imageHeight: 1600,
+      format: "jpeg",
+      sha256: "5".repeat(64),
+      metadata: metadata({ width: 1600, height: 1600 }),
+      pixels,
+      platforms: ["amazon"],
+      slot: "main",
+      batchCount: 1,
+    });
+    expect(single.report.issues.some((i) => i.ruleId === "fmt_filename")).toBe(false);
+
+    const badBatch = lintImage({
+      fileName: "my-product.jpg",
+      fileSizeBytes: 200_000,
+      imageWidth: 1600,
+      imageHeight: 1600,
+      format: "jpeg",
+      sha256: "5".repeat(64),
+      metadata: metadata({ width: 1600, height: 1600 }),
+      pixels,
+      platforms: ["amazon"],
+      slot: "main",
+      batchCount: 3,
+    });
+    expect(badBatch.report.issues.some((i) => i.ruleId === "fmt_filename")).toBe(true);
+
+    const goodBatch = lintImage({
+      fileName: "B08N5WRWNW.MAIN.jpg",
+      fileSizeBytes: 200_000,
+      imageWidth: 1600,
+      imageHeight: 1600,
+      format: "jpeg",
+      sha256: "5".repeat(64),
+      metadata: metadata({ width: 1600, height: 1600 }),
+      pixels,
+      platforms: ["amazon"],
+      slot: "main",
+      batchCount: 3,
+    });
+    expect(goodBatch.report.issues.some((i) => i.ruleId === "fmt_filename")).toBe(false);
+  });
+
+  it("reminds Etsy sellers to keep an unedited real photo when AI metadata is present", () => {
+    const pixels = createPixels(80, 80);
+    fillRect(pixels, 10, 10, 60, 60, [20, 30, 40]);
+
+    const realPhoto = lintImage({
+      fileName: "real.jpg",
+      fileSizeBytes: 200_000,
+      imageWidth: 2000,
+      imageHeight: 2000,
+      format: "jpeg",
+      sha256: "6".repeat(64),
+      metadata: metadata({ width: 2000, height: 2000 }),
+      pixels,
+      platforms: ["etsy"],
+      slot: "main",
+    });
+    expect(realPhoto.report.issues.some((i) => i.ruleId === "set_unedited_photo")).toBe(false);
+
+    const aiPhoto = lintImage({
+      fileName: "ai-edited.jpg",
+      fileSizeBytes: 200_000,
+      imageWidth: 2000,
+      imageHeight: 2000,
+      format: "jpeg",
+      sha256: "6".repeat(64),
+      metadata: metadata({ width: 2000, height: 2000, amazonSyntheticPerformer: true }),
+      pixels,
+      platforms: ["etsy"],
+      slot: "main",
+    });
+    const reminder = aiPhoto.report.issues.find((i) => i.ruleId === "set_unedited_photo");
+    expect(reminder).toBeDefined();
+    expect(reminder?.requiresHumanCheck).toBe(true);
+  });
 });
 
 describe("CIEDE2000", () => {

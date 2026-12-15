@@ -33,11 +33,13 @@ export function MonochromeNavbar() {
   const homeHref = href("/");
   const lintHref = href("/lint");
   const rulesHref = href("/rules");
+  const agentsHref = href("/developers");
 
   const navLinks = [
     { label: copy.home, href: homeHref, key: "home" },
     { label: copy.workbench, href: lintHref, key: "lint" },
     { label: copy.rules, href: rulesHref, key: "rules" },
+    { label: copy.forAgents, href: agentsHref, key: "agents" },
   ];
 
   useEffect(() => {
@@ -88,7 +90,9 @@ export function MonochromeNavbar() {
                       pathname.startsWith("/rules/") ||
                       pathname === "/zh/rules" ||
                       pathname.startsWith("/zh/rules/")
-                    : false;
+                    : item.key === "agents"
+                      ? pathname === "/developers" || pathname === "/zh/developers"
+                      : false;
             return (
               <Link
                 key={item.href}

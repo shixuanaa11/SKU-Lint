@@ -6,8 +6,9 @@ import {
   receiptAuditSnapshot,
   type ImageAuditReport,
 } from "@skulint/core";
-import { Check, Download } from "lucide-react";
+import { ArrowUpRight, Check, Download } from "lucide-react";
 import { toast } from "sonner";
+import { REPOSITORY } from "@/components/brand/site-chrome";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -121,6 +122,17 @@ export function MetadataFix({
             >
               {copy.downloadReceipt}
             </Button>
+            <p className="pt-1 text-center text-[12px] text-muted-foreground">
+              <a
+                href={REPOSITORY}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {zh ? "开源免费 · 欢迎在 GitHub 点个 Star 支持" : "Open-source & free · Star SKULint on GitHub"}
+                <ArrowUpRight size={12} />
+              </a>
+            </p>
           </div>
         ) : (
           <Button

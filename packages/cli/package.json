@@ -1,21 +1,50 @@
 {
   "name": "@skulint/cli",
   "version": "0.1.0",
-  "private": true,
+  "license": "MIT",
   "type": "module",
-  "description": "Command-line pre-flight compliance linter for e-commerce product images.",
+  "description": "Local pre-flight compliance linter CLI for Amazon, TikTok Shop, Walmart, GMC, and Etsy product images.",
+  "homepage": "https://www.sku-lint.cn",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shixuanaa11/SKU-Lint.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "ecommerce",
+    "amazon",
+    "tiktok-shop",
+    "walmart",
+    "gmc",
+    "etsy",
+    "product-image",
+    "linter",
+    "xmp",
+    "ciede2000"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "bin": {
     "skulint": "./dist/index.js"
   },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:sharp --banner:js=\"#!/usr/bin/env node\" --outfile=dist/index.js",
+    "prepublishOnly": "pnpm run build",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@skulint/core": "workspace:*",
     "sharp": "^0.33.5"
   },
   "devDependencies": {
+    "@skulint/core": "workspace:*",
     "@types/node": "^22.18.0",
     "esbuild": "^0.25.1",
     "typescript": "^5.9.3"
