@@ -95,13 +95,13 @@ importers:
 
   packages/cli:
     dependencies:
-      '@skulint/core':
-        specifier: workspace:*
-        version: link:../core
       sharp:
         specifier: ^0.33.5
         version: 0.33.5
     devDependencies:
+      '@skulint/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: ^22.18.0
         version: 22.18.0
@@ -129,16 +129,13 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.12.1
         version: 1.12.1
-      '@skulint/core':
-        specifier: workspace:*
-        version: link:../core
       sharp:
         specifier: ^0.33.5
         version: 0.33.5
-      zod:
-        specifier: ^3.24.2
-        version: 3.24.2
     devDependencies:
+      '@skulint/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: ^22.18.0
         version: 22.18.0
